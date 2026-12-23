@@ -16,7 +16,7 @@ Date: 2026-12-23. Status: accepted.
 
 **The same work for an unknown email and a wrong password.** When the account does not exist, the password is checked against a decoy hash with the same parameters, and the response is the same. Tests count hash checks instead of measuring time, because timing assertions fail at random.
 
-**An exact `Origin` check on refresh and logout.** These endpoints use the cookie. A missing header is rejected too.
+**An exact `Origin` check on refresh and logout.** These endpoints use the cookie. A missing header is rejected too. The allowed origins are listed in `Cors:AllowedOrigins`.
 
 **Registration always creates a buyer.** Unknown JSON fields are rejected, so a role cannot be passed in the request.
 
@@ -38,7 +38,7 @@ The client should also run one refresh at a time across all tabs. With three sim
 
 ## Local secrets
 
-The signing key and the demo account passwords in `appsettings.Development.json` are for local use only. The file is not loaded in other environments, and the code has no fallback key. Without its own `Identity:SigningKey` of at least 32 bytes, Api does not start. Demo accounts are created only in Development, by the `migrate` command.
+The signing key, the device key and the demo account passwords in `appsettings.Development.json` are for local use only. The file is not loaded in other environments, and the code has no fallback key. Without its own `Identity:SigningKey` and `Identity:DeviceKey` of at least 32 bytes each, Api does not start. Demo accounts are created only in Development, by the `migrate` command.
 
 `docker-compose.yml` sets the Development environment and is therefore local only as well.
 
@@ -47,5 +47,5 @@ The signing key and the demo account passwords in `appsettings.Development.json`
 - An issued access token stays valid for up to 15 minutes after logout or after the session is closed.
 - Role changes take effect after the next refresh.
 - Registration reveals whether an email is taken. Hiding this requires email confirmation.
-- Password guessing and Argon2id load are not limited until rate limits are added.
+- Password guessing and Argon2id load are limited as described in [0003](0003-api-protection.md).
 - `Secure` cookies work on `http://localhost` in Chrome and Firefox, but Safari may reject them.

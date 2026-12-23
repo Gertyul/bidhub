@@ -2,5 +2,6 @@
   <ItemGroup>
     <ProjectReference Include="../Modules/Identity/BidHub.Identity.csproj" />
     <ProjectReference Include="../Shared/BidHub.Persistence/BidHub.Persistence.csproj" />
+    <ProjectReference Include="../Shared/BidHub.Web/BidHub.Web.csproj" />
   </ItemGroup>
 </Project>

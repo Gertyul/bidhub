@@ -9,6 +9,7 @@ namespace BidHub.IntegrationTests.Identity;
 public sealed class StartupTests(IdentityDatabaseFixture database)
 {
     private const string OwnSigningKey = "a-signing-key-that-belongs-to-this-test";
+    private const string OwnDeviceKey = "a-device-key-that-belongs-to-this-test";
 
     [Theory]
     [InlineData(null)]
@@ -32,7 +33,11 @@ public sealed class StartupTests(IdentityDatabaseFixture database)
         await using var api = new IdentityApi(
             database.ConnectionString,
             "Production",
-            new Dictionary<string, string> { ["Identity:SigningKey"] = OwnSigningKey });
+            new Dictionary<string, string>
+            {
+                ["Identity:SigningKey"] = OwnSigningKey,
+                ["Identity:DeviceKey"] = OwnDeviceKey,
+            });
         using var client = api.CreateApiClient();
 
         using var response = await client.GetAsync("/health/live", TestContext.Current.CancellationToken);
@@ -73,6 +78,7 @@ public sealed class StartupTests(IdentityDatabaseFixture database)
             new Dictionary<string, string>
             {
                 ["Identity:SigningKey"] = OwnSigningKey,
+                ["Identity:DeviceKey"] = OwnDeviceKey,
                 ["Identity:DemoAccounts:0:Email"] = "moderator@bidhub.example",
                 ["Identity:DemoAccounts:0:Password"] = IdentityApi.Password,
                 ["Identity:DemoAccounts:0:DisplayName"] = "Demo Moderator",

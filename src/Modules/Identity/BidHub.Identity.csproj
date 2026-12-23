@@ -8,6 +8,9 @@
     <PackageReference Include="NSec.Cryptography" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../../Shared/BidHub.Web/BidHub.Web.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="BidHub.IntegrationTests" />
   </ItemGroup>
 </Project>

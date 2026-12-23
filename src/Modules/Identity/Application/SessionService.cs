@@ -12,7 +12,7 @@ internal sealed record SessionTokens(
 
 internal sealed class SessionService(
     IdentityDbContext db,
-    IPasswordHasher passwordHasher,
+    PasswordHashingGate passwordHashing,
     IAccessTokenIssuer accessTokenIssuer,
     IOptions<IdentityModuleOptions> options,
     TimeProvider timeProvider)
@@ -21,11 +21,17 @@ internal sealed class SessionService(
     {
         var email = User.NormalizeEmail(request.Email);
         var user = await db.Users.SingleOrDefaultAsync(x => x.Email == email, cancellationToken);
-        var passwordMatches = passwordHasher.Verify(
+        var passwordMatches = await passwordHashing.TryVerifyAsync(
             request.Password,
-            user?.PasswordHash ?? passwordHasher.DecoyHash);
+            user?.PasswordHash,
+            cancellationToken);
 
-        if (user is null || !passwordMatches)
+        if (passwordMatches is null)
+        {
+            return AuthError.ServerBusy;
+        }
+
+        if (user is null || passwordMatches is false)
         {
             return AuthError.InvalidCredentials;
         }

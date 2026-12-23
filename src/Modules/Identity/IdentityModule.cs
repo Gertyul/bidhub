@@ -1,4 +1,3 @@
-using System.Text;
 using BidHub.Identity.Application;
 using BidHub.Identity.Domain;
 using BidHub.Identity.Endpoints;
@@ -10,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace BidHub.Identity;
@@ -20,14 +20,9 @@ public static class IdentityModule
     {
         var services = builder.Services;
 
+        services.AddSingleton<IValidateOptions<IdentityModuleOptions>, IdentityModuleOptionsValidator>();
         services.AddOptions<IdentityModuleOptions>()
             .BindConfiguration(IdentityModuleOptions.SectionName)
-            .Validate(
-                options => Encoding.UTF8.GetByteCount(options.SigningKey) >= IdentityModuleOptions.MinimumSigningKeyBytes,
-                $"Identity:SigningKey must be set and contain at least {IdentityModuleOptions.MinimumSigningKeyBytes} bytes.")
-            .Validate(
-                options => options.RefreshReuseWindow >= TimeSpan.Zero,
-                "Identity:RefreshReuseWindow must not be negative.")
             .ValidateOnStart();
 
         services.AddDbContext<IdentityDbContext>((provider, options) =>
@@ -36,12 +31,14 @@ public static class IdentityModule
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
+        services.AddSingleton<PasswordHashingGate>();
+        services.AddSingleton<DeviceTokens>();
+        services.AddSingleton<LoginRateLimiter>();
         services.AddSingleton<IAccessTokenIssuer, AccessTokenIssuer>();
         services.AddScoped<AccountService>();
         services.AddScoped<SessionService>();
         services.AddScoped<DemoAccountSeeder>();
 
-        ValidatorOptions.Global.LanguageManager.Enabled = false;
         services.AddSingleton<IValidator<RegisterRequest>, RegisterRequestValidator>();
         services.AddSingleton<IValidator<LoginRequest>, LoginRequestValidator>();
 

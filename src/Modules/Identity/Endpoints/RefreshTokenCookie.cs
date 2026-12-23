@@ -1,3 +1,4 @@
+using BidHub.Web;
 using Microsoft.AspNetCore.Http;
 
 namespace BidHub.Identity.Endpoints;
@@ -5,7 +6,7 @@ namespace BidHub.Identity.Endpoints;
 internal static class RefreshTokenCookie
 {
     public const string Name = "bidhub_refresh";
-    public const string Path = "/api/auth";
+    public const string Path = $"{ApiRoutes.Prefix}{AuthEndpoints.Prefix}";
 
     public static string? Read(HttpRequest request) =>
         request.Cookies.TryGetValue(Name, out var value) && !string.IsNullOrEmpty(value) ? value : null;

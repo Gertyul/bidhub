@@ -14,6 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="../../../src/BidHub.Api/BidHub.Api.csproj" />
     <ProjectReference Include="../../../src/Modules/Identity/BidHub.Identity.csproj" />
+    <ProjectReference Include="../../../src/Shared/BidHub.Web/BidHub.Web.csproj" />
     <ProjectReference Include="../../../src/BidHub.Realtime/BidHub.Realtime.csproj" />
     <ProjectReference Include="../../../src/BidHub.Worker/BidHub.Worker.csproj" />
   </ItemGroup>

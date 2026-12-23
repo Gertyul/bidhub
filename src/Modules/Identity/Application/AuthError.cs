@@ -20,6 +20,14 @@ internal sealed record AuthError(int StatusCode, string Code, string Detail)
 
     public static readonly AuthError OriginNotAllowed = new(
         StatusCodes.Status403Forbidden, "origin_not_allowed", "The request origin is not allowed.");
+
+    public static readonly AuthError ServerBusy = new(
+        StatusCodes.Status503ServiceUnavailable, "server_busy", "The server is busy. Try again in a moment.")
+    {
+        RetryAfter = TimeSpan.FromSeconds(1),
+    };
+
+    public TimeSpan? RetryAfter { get; private init; }
 }
 
 internal readonly record struct AuthResult<T>(T? Value, AuthError? Error)
