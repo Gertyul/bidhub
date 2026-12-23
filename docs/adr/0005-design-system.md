@@ -18,7 +18,7 @@ Date: 2026-12-24. Status: accepted.
 
 **Tests run on stories.** Vitest runs every story in Chromium, Firefox and WebKit, with axe on each. Playwright compares screenshots and measures the contrast of text over photos, which axe cannot judge.
 
-**Screenshots are made in the Playwright image used by CI.** `pnpm screenshots:update` reads the image from `ci.yml`, so there is one source for its version. Screenshots taken on Windows or macOS would differ in text rendering.
+**Screenshots are made in the Playwright image used by CI.** `pnpm screenshots:update` reads the image from `ci.yml`, so there is one source for its version. Screenshots taken on Windows or macOS would differ in text rendering. Local runs use two browsers at a time and CI uses four: four WebKit instances nearly fill the 8 GB that Docker has on a developer machine, and have crashed a run.
 
 **Every light is compared in Chromium only.** The other browsers compare three stages. The film grain compresses badly, and a full set would add many megabytes to the repository.
 

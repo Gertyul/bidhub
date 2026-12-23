@@ -17,8 +17,8 @@
     "test:unit": "vitest run --project unit",
     "test:stories": "vitest run --project \"stories*\"",
     "test:pages": "playwright test",
-    "screenshots": "node scripts/in-playwright-image.ts \"pnpm build && xvfb-run --auto-servernum pnpm test:pages\"",
-    "screenshots:update": "node scripts/in-playwright-image.ts \"pnpm build && xvfb-run --auto-servernum pnpm test:pages --update-snapshots=all\""
+    "screenshots": "node scripts/in-playwright-image.ts \"pnpm build && xvfb-run --auto-servernum pnpm test:pages --workers=2\"",
+    "screenshots:update": "node scripts/in-playwright-image.ts \"pnpm build && xvfb-run --auto-servernum pnpm test:pages --workers=2 --update-snapshots=all\""
   },
   "dependencies": {
     "motion": "15.0.3",
