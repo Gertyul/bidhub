@@ -1,0 +1,54 @@
+@layer components {
+  .price {
+    display: inline-block;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .price--room {
+    font-size: min(12vh, 23vw);
+    text-shadow: 0 6px 50px #000a;
+  }
+
+  .price--hero {
+    font-size: 62px;
+  }
+
+  .price__digits {
+    display: inline-flex;
+    line-height: 1;
+  }
+
+  .price__mark {
+    display: block;
+    height: 1em;
+    white-space: pre;
+  }
+
+  .price__digit {
+    display: block;
+    width: var(--digit-width);
+    height: 1em;
+    overflow: clip;
+    mask: linear-gradient(transparent 0, #000 12%, #000 90%, transparent);
+  }
+
+  .price__drum,
+  .price__face {
+    display: block;
+  }
+
+  .price__face {
+    height: 1em;
+    text-align: center;
+  }
+
+  @media (min-width: 901px) {
+    .price--room {
+      font-size: min(21.5vh, 14.2vw);
+    }
+
+    .price--hero {
+      font-size: clamp(58px, 6.5vw, 104px);
+    }
+  }
+}

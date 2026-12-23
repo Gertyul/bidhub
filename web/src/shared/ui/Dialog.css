@@ -1,0 +1,26 @@
+@layer components {
+  .dialog-overlay[data-state='open'] {
+    animation: dialog-fade 0.3s ease-out;
+  }
+
+  .dialog-overlay[data-state='closed'] {
+    animation: dialog-fade 0.2s ease-in reverse forwards;
+  }
+
+  .dialog-content[data-state='open'] {
+    animation: dialog-rise 0.5s var(--ease-stage);
+  }
+
+  @keyframes dialog-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes dialog-rise {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+  }
+}

@@ -1,0 +1,17 @@
+@layer components {
+  .skeleton {
+    border-radius: var(--radius-control);
+    background: linear-gradient(100deg, #ffffff12 30%, #ffffff24 50%, #ffffff12 70%) 0 0 / 300% 100%;
+    animation: skeleton-sweep 1.8s linear infinite;
+  }
+
+  @keyframes skeleton-sweep {
+    from {
+      background-position: 100% 0;
+    }
+
+    to {
+      background-position: -50% 0;
+    }
+  }
+}
