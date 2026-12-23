@@ -3,24 +3,55 @@ import { openStory } from './stories';
 
 const minimumContrast = 4.5;
 
-const lowestContrast = async (page: Page, text: Locator) => {
-  const box = await text.boundingBox();
-  if (!box) throw new Error('The text is not on the page.');
-  const color = await text.evaluate((element) => getComputedStyle(element).color);
-  const hidden = await page.addStyleTag({
-    content: '.lot-card__info * { color: transparent !important; } .lot-card__info .button { opacity: 0; }',
-  });
-  const picture = (await page.screenshot({ clip: box })).toString('base64');
-  await hidden.evaluate((element) => element.parentNode?.removeChild(element));
-  return page.evaluate(
-    async ({ source, textColor }) => {
+const textSelector = [
+  '.lot-card__title button',
+  '.lot-card__price',
+  '.lot-card__line > :last-child',
+  '.lot-card__description',
+  '.lot-card__more > span',
+].join(', ');
+
+const hiddenText = `
+  .lot-card__info * { color: transparent !important; }
+  .lot-card__info .button { opacity: 0; }
+`;
+
+const findShownTexts = (card: Locator) =>
+  card.evaluate((element, selector) => {
+    const cardBox = element.getBoundingClientRect();
+    return Array.from(element.querySelectorAll(selector)).flatMap((text) => {
+      const box = text.getBoundingClientRect();
+      const shown = box.width > 0 && getComputedStyle(text.parentElement ?? text).opacity === '1';
+      if (!shown) return [];
+      return {
+        label: text.textContent,
+        color: getComputedStyle(text).color,
+        x: box.x - cardBox.x,
+        y: box.y - cardBox.y,
+        width: box.width,
+        height: box.height,
+      };
+    });
+  }, textSelector);
+
+type ShownText = Awaited<ReturnType<typeof findShownTexts>>[number];
+
+const photographWithoutText = async (page: Page, card: Locator) => {
+  const clip = await card.boundingBox();
+  if (!clip) throw new Error('The card is not on the page.');
+  return (await page.screenshot({ clip, style: hiddenText })).toString('base64');
+};
+
+const measureContrast = (page: Page, picture: string, texts: ShownText[]) =>
+  page.evaluate(
+    async ({ source, shownTexts }) => {
       const image = new Image();
       image.src = `data:image/png;base64,${source}`;
       await image.decode();
       const canvas = document.createElement('canvas');
       canvas.width = image.width;
       canvas.height = image.height;
-      const context = canvas.getContext('2d');
+      const context = canvas.getContext('2d', { willReadFrequently: true });
       if (!context) throw new Error('A 2D canvas is not available.');
       const luminance = (red: number, green: number, blue: number) => {
         const [r = 0, g = 0, b = 0] = [red, green, blue].map((channel) => {
@@ -29,31 +60,32 @@ const lowestContrast = async (page: Page, text: Locator) => {
         });
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
       };
-      context.fillStyle = textColor;
-      context.fillRect(0, 0, 1, 1);
-      const [red = 0, green = 0, blue = 0] = context.getImageData(0, 0, 1, 1).data;
-      const foreground = luminance(red, green, blue);
-      context.drawImage(image, 0, 0);
-      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-      let lowest = Infinity;
-      for (let index = 0; index < data.length; index += 4) {
-        const background = luminance(data[index] ?? 0, data[index + 1] ?? 0, data[index + 2] ?? 0);
-        const [light, dark] = foreground > background ? [foreground, background] : [background, foreground];
-        lowest = Math.min(lowest, (light + 0.05) / (dark + 0.05));
-      }
-      return lowest;
+      return shownTexts.map(({ label, color, x, y, width, height }) => {
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        const [red = 0, green = 0, blue = 0] = context.getImageData(0, 0, 1, 1).data;
+        const foreground = luminance(red, green, blue);
+        context.drawImage(image, 0, 0);
+        const left = Math.floor(x * devicePixelRatio);
+        const top = Math.floor(y * devicePixelRatio);
+        const { data } = context.getImageData(
+          left,
+          top,
+          Math.ceil((x + width) * devicePixelRatio) - left,
+          Math.ceil((y + height) * devicePixelRatio) - top,
+        );
+        let contrast = Infinity;
+        for (let index = 0; index < data.length; index += 4) {
+          const background = luminance(data[index] ?? 0, data[index + 1] ?? 0, data[index + 2] ?? 0);
+          const light = Math.max(foreground, background);
+          const dark = Math.min(foreground, background);
+          contrast = Math.min(contrast, (light + 0.05) / (dark + 0.05));
+        }
+        return { label, contrast };
+      });
     },
-    { source: picture, textColor: color },
+    { source: picture, shownTexts: texts },
   );
-};
-
-const textSelector = [
-  '.lot-card__title button',
-  '.lot-card__price',
-  '.lot-card__line > :last-child',
-  '.lot-card__description',
-  '.lot-card__more > span',
-].join(', ');
 
 for (const [device, size] of Object.entries({
   desktop: { width: 1280, height: 1600 },
@@ -68,17 +100,11 @@ for (const [device, size] of Object.entries({
       let checked = 0;
       for (const card of await cards.all()) {
         if (state === 'hovered') await card.hover({ position: { x: 20, y: 20 } });
-        for (const text of await card.locator(textSelector).all()) {
-          const shown = await text.evaluate((element) => {
-            const box = element.getBoundingClientRect();
-            return box.width > 0 && getComputedStyle(element.parentElement ?? element).opacity === '1';
-          });
-          if (!shown) continue;
+        const texts = await findShownTexts(card);
+        const picture = await photographWithoutText(page, card);
+        for (const { label, contrast } of await measureContrast(page, picture, texts)) {
           checked += 1;
-          const contrast = await lowestContrast(page, text);
-          if (contrast < minimumContrast) {
-            failures.push(`${await text.textContent()}: ${contrast.toFixed(2)}`);
-          }
+          if (contrast < minimumContrast) failures.push(`${label}: ${contrast.toFixed(2)}`);
         }
       }
       expect(checked).toBeGreaterThanOrEqual(21);
