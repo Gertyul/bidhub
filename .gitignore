@@ -16,4 +16,6 @@ storybook-static/
 .DS_Store
 CLAUDE.md
 .claude/
-
+docs/PLAN.md
+docs/PROGRESS.md
+docs/FIRST_PROMPT.md
