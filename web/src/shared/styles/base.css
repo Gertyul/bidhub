@@ -1,0 +1,71 @@
+@font-face {
+  font-family: 'Bodoni Moda';
+  src: url('../assets/fonts/bodoni-moda.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Hanken Grotesk';
+  src: url('../assets/fonts/hanken-grotesk.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  * {
+    min-width: 0;
+  }
+
+  html {
+    background: var(--color-bg);
+    color-scheme: dark;
+  }
+
+  body {
+    font: 400 16px/1.5 var(--font-sans);
+    color: var(--color-ink);
+    background: var(--color-bg);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button {
+    cursor: pointer;
+    text-align: inherit;
+  }
+
+  [aria-disabled='true'] {
+    cursor: default;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
+@utility type-display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-optical-sizing: none;
+  font-variation-settings: 'opsz' 20;
+  line-height: 1.02;
+  letter-spacing: -0.012em;
+}
+
+@utility type-figures {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

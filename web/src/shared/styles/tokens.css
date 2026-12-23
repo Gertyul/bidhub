@@ -1,0 +1,65 @@
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: #07090a;
+  --color-stage: #040606;
+  --color-panel: #14191a;
+  --color-dialog: #0e1213;
+  --color-scrim: #030505d9;
+  --color-ink: #f3eee4;
+  --color-ink-bright: #fff;
+  --color-inverse: #0b0d0d;
+  --color-soft: #bdc4c1;
+  --color-mute: #a3aba8;
+  --color-placeholder: #a0a8a6;
+  --color-line: #ffffff1c;
+  --color-edge: #ffffff26;
+  --color-edge-strong: #ffffff40;
+  --color-control: #ffffff12;
+  --color-control-hover: #ffffff1f;
+  --color-signal: #ff5a36;
+  --color-signal-hover: #ff6f4f;
+  --color-on-signal: #160603;
+  --color-sending: #2a1c18;
+
+  --font-*: initial;
+  --font-display: 'Bodoni Moda', 'Bodoni MT', serif;
+  --font-sans: 'Hanken Grotesk', system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-caption: 13px;
+  --text-small: 14px;
+  --text-label: 15px;
+  --text-body: 16px;
+  --text-action: 17px;
+  --text-lead: 18px;
+  --text-title: 22px;
+  --text-heading: 36px;
+  --text-headline: 44px;
+
+  --radius-*: initial;
+  --radius-control: 2px;
+  --radius-card: 3px;
+  --radius-panel: 4px;
+  --radius-count: 8px;
+  --radius-pill: 999px;
+
+  --breakpoint-*: initial;
+  --breakpoint-sm: 601px;
+  --breakpoint-lg: 901px;
+  --breakpoint-xl: 1101px;
+  --breakpoint-2xl: 1301px;
+
+  --ease-stage: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --ease-drum: cubic-bezier(0.22, 0.8, 0.15, 1);
+
+  --shadow-panel: 0 0 0 1px #ffffff29, 0 30px 80px #000c;
+  --shadow-dialog: 0 0 0 1px #ffffff26, 0 40px 140px #000;
+}
+
+:root {
+  --gutter: clamp(16px, 3.4vw, 56px);
+  --content-width: 1680px;
+  --digit-width: 0.589em;
+}

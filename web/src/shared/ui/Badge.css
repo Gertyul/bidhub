@@ -1,0 +1,56 @@
+@layer components {
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: var(--radius-control);
+    background: #07090acc;
+    color: var(--color-ink);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .badge--signal {
+    background: var(--color-signal);
+    color: var(--color-on-signal);
+  }
+
+  .badge--live::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 9px;
+    background: var(--color-signal);
+    animation: badge-ping 1.8s infinite;
+  }
+
+  .badge s {
+    text-decoration-color: var(--color-signal);
+    text-decoration-thickness: 2px;
+  }
+
+  @media (max-width: 900px) {
+    .badge {
+      height: 28px;
+      padding: 0 8px;
+      font-size: 13px;
+    }
+  }
+
+  @keyframes badge-ping {
+    0% {
+      box-shadow: 0 0 0 0 #ff5a3688;
+    }
+
+    70% {
+      box-shadow: 0 0 0 9px #ff5a3600;
+    }
+
+    100% {
+      box-shadow: 0 0 0 0 #ff5a3600;
+    }
+  }
+}

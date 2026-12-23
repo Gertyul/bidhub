@@ -1,0 +1,85 @@
+@layer components {
+  .button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    overflow: hidden;
+    border-radius: var(--radius-control);
+    font-weight: 600;
+    white-space: nowrap;
+    transition:
+      background 0.25s,
+      color 0.25s,
+      transform 0.25s var(--ease-stage),
+      box-shadow 0.3s;
+  }
+
+  .button:not([aria-disabled='true']):active {
+    transform: scale(0.985);
+  }
+
+  .button--bid {
+    background: var(--color-signal);
+    color: var(--color-on-signal);
+    box-shadow:
+      0 10px 40px -12px #ff5a3680,
+      inset 0 1px #ffffff40;
+  }
+
+  .button--bid:not([aria-disabled='true']):hover {
+    background: var(--color-signal-hover);
+    box-shadow:
+      0 14px 50px -10px #ff5a36aa,
+      inset 0 1px #ffffff59;
+  }
+
+  .button--outline {
+    box-shadow: inset 0 0 0 1px var(--color-edge-strong);
+  }
+
+  .button--outline:not([aria-disabled='true']):hover {
+    background: var(--color-ink);
+    color: var(--color-inverse);
+  }
+
+  .button--light {
+    background: var(--color-ink);
+    color: var(--color-inverse);
+  }
+
+  .button--light:not([aria-disabled='true']):hover {
+    background: var(--color-ink-bright);
+  }
+
+  .button[aria-disabled='true']:not([aria-busy='true']) {
+    background: #1b2021;
+    color: var(--color-soft);
+    box-shadow: inset 0 0 0 1px #ffffff33;
+  }
+
+  .button[aria-busy='true'] {
+    background: var(--color-sending);
+    color: var(--color-ink);
+    box-shadow: none;
+  }
+
+  .button[aria-busy='true']::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 3px;
+    background: var(--color-signal);
+    transform-origin: 0 0;
+    animation: button-send 0.9s linear infinite;
+  }
+
+  @keyframes button-send {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}
