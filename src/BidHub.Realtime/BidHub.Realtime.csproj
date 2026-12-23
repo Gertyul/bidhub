@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../Shared/BidHub.Messaging/BidHub.Messaging.csproj" />
+    <ProjectReference Include="../Shared/BidHub.Persistence/BidHub.Persistence.csproj" />
+  </ItemGroup>
+</Project>
