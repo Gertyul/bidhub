@@ -1,0 +1,502 @@
+@layer components {
+  .lot-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: 262px;
+    grid-auto-flow: dense;
+    gap: 8px;
+  }
+
+  .lot-card {
+    --glow-x: 50%;
+    --glow-y: 30%;
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: var(--radius-card);
+    background:
+      linear-gradient(#0000 60%, #0005 74%, #000a),
+      radial-gradient(46% 9% at 50% calc(100% - 104px), #fff2d817, #0000),
+      linear-gradient(112deg, #ffe9c826 0, #ffe9c800 46%),
+      radial-gradient(
+        75% 60% at 50% 42%,
+        color-mix(in oklab, var(--hue), #fff 12%),
+        var(--hue) 38%,
+        color-mix(in oklab, var(--hue), #050707 78%) 100%
+      );
+  }
+
+  .lot-card--xl {
+    grid-column: 1 / -1;
+    grid-row: span 2;
+  }
+
+  .lot-card--wide {
+    grid-column: 1 / -1;
+  }
+
+  .lot-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(340px circle at var(--glow-x) var(--glow-y), #ffe9c83d, #0000 70%);
+    opacity: 0;
+    transition: opacity 0.45s;
+  }
+
+  .lot-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-card);
+    box-shadow: inset 0 0 0 1px #ffffff14;
+    pointer-events: none;
+    transition: box-shadow 0.3s;
+  }
+
+  .lot-card:hover::before,
+  .lot-card:focus-within::before {
+    opacity: 1;
+  }
+
+  .lot-card:hover::after,
+  .lot-card:focus-within::after {
+    box-shadow: inset 0 0 0 1px #ffffff40;
+  }
+
+  .lot-card__number {
+    position: absolute;
+    z-index: -1;
+    top: 14px;
+    left: 12px;
+    color: #fff;
+    font-size: 96px;
+    line-height: 0.8;
+    letter-spacing: -0.05em;
+    opacity: 0.13;
+    transition:
+      opacity 0.5s,
+      transform 0.8s var(--ease-stage);
+  }
+
+  .lot-card--xl .lot-card__number {
+    font-size: 230px;
+  }
+
+  .lot-card:hover .lot-card__number {
+    opacity: 0.26;
+    transform: translateX(-6px);
+  }
+
+  .lot-card__object {
+    position: absolute;
+    inset: 44px 10px 100px;
+    transition: transform 0.8s var(--ease-stage);
+  }
+
+  .lot-card--xl .lot-card__object {
+    inset: 50px 10% 190px 16%;
+  }
+
+  .lot-card--wide .lot-card__object {
+    inset: 20px 0 16px 44%;
+  }
+
+  .lot-card__object img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: 50% 100%;
+    filter: brightness(0.88);
+    transition: filter 0.5s;
+  }
+
+  .lot-card__object::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    right: 4%;
+    bottom: -12px;
+    left: 4%;
+    height: 26px;
+    background: radial-gradient(closest-side, #000d, #0000);
+  }
+
+  .lot-card:hover .lot-card__object img {
+    filter: brightness(1.16);
+  }
+
+  .lot-card__photo {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 50%;
+    filter: brightness(0.88);
+    transition:
+      filter 0.5s,
+      transform 0.8s var(--ease-stage);
+  }
+
+  .lot-card[data-image='photo']:hover .lot-card__photo {
+    filter: none;
+  }
+
+  .lot-card[data-image='photo'] .lot-card__info::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -84px -18px -16px;
+    background: linear-gradient(#07090a00, #07090ae6 84px);
+  }
+
+  .lot-card__missing {
+    position: absolute;
+    inset: 0 0 98px;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 8px;
+    color: var(--color-soft);
+    font-size: 14px;
+  }
+
+  .lot-card--wide .lot-card__missing {
+    inset: 0 0 0 50%;
+  }
+
+  .lot-card__info {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+  }
+
+  .lot-card--wide .lot-card__info {
+    right: 50%;
+    bottom: 20px;
+  }
+
+  .lot-card--wide[data-image='photo'] .lot-card__info {
+    right: 12px;
+  }
+
+  .lot-card--wide[data-image='photo'] .lot-card__info > * {
+    max-width: 60%;
+  }
+
+  .lot-card__title {
+    font-size: 18px;
+  }
+
+  .lot-card--xl .lot-card__title {
+    font-size: 29px;
+  }
+
+  .lot-card--wide .lot-card__title {
+    font-size: clamp(23px, 2vw, 32px);
+  }
+
+  .lot-card__title button::before {
+    content: '';
+    position: absolute;
+    inset: -1200px;
+  }
+
+  .lot-card__title button:focus-visible {
+    outline: 0;
+  }
+
+  .lot-card:has(.lot-card__title button:focus-visible)::after {
+    box-shadow: inset 0 0 0 3px var(--color-ink);
+  }
+
+  .lot-card__line {
+    margin-top: 4px;
+    color: #c2c8c5;
+    font-size: 14px;
+  }
+
+  .lot-card__price {
+    display: block;
+    color: var(--color-ink);
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .lot-card--xl .lot-card__line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .lot-card--xl .lot-card__price {
+    font-size: 30px;
+  }
+
+  .lot-card__description {
+    display: none;
+  }
+
+  .lot-card__more {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--color-soft);
+    font-size: 14px;
+    pointer-events: none;
+  }
+
+  .lot-card--xl .lot-card__more {
+    display: flex;
+    margin-top: 12px;
+  }
+
+  .lot-card__more .button {
+    z-index: 2;
+    flex: none;
+    pointer-events: auto;
+  }
+
+  .lot-card__top {
+    position: absolute;
+    z-index: 2;
+    top: 2px;
+    right: 2px;
+    left: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    pointer-events: none;
+  }
+
+  .lot-card__save {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    pointer-events: auto;
+    transition: transform 0.3s var(--ease-stage);
+  }
+
+  .lot-card__save:active {
+    transform: scale(0.8);
+  }
+
+  .lot-card__save:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .lot-card__save[aria-pressed='true'] svg {
+    fill: var(--color-ink);
+  }
+
+  .lot-card[data-image='photo'] .lot-card__save svg {
+    box-sizing: content-box;
+    padding: 5px;
+    border-radius: var(--radius-control);
+    background: #07090acc;
+  }
+
+  .lot-card[data-phase='sold'] img {
+    filter: grayscale(0.7) brightness(0.55);
+  }
+
+  .lot-card[data-phase='sold']:hover img {
+    filter: grayscale(0.2) brightness(0.9);
+  }
+
+  .lot-card-skeleton {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background: var(--color-panel);
+  }
+
+  .lot-card-skeleton__info {
+    position: absolute;
+    right: 18px;
+    bottom: 16px;
+    left: 18px;
+    display: grid;
+    gap: 10px;
+  }
+
+  @media (min-width: 901px) {
+    .lot-grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-auto-rows: clamp(300px, 24vw, 400px);
+      gap: 12px;
+    }
+
+    .lot-card {
+      grid-column: span 4;
+    }
+
+    .lot-card--tall {
+      grid-row: span 2;
+    }
+
+    .lot-card--xl,
+    .lot-card--wide {
+      grid-column: span 8;
+    }
+
+    .lot-card__number {
+      font-size: clamp(90px, 10vw, 170px);
+    }
+
+    .lot-card--xl .lot-card__number {
+      font-size: clamp(180px, 27vw, 440px);
+    }
+
+    .lot-card--tall .lot-card__number {
+      font-size: clamp(130px, 15vw, 250px);
+    }
+
+    .lot-card__object {
+      inset: 9% 8% 98px;
+    }
+
+    .lot-card--xl .lot-card__object {
+      inset: 7% 12% 124px 24%;
+    }
+
+    .lot-card--tall .lot-card__object {
+      inset: 18% 9% 132px;
+    }
+
+    .lot-card--wide .lot-card__object {
+      inset: 7% 2% 30px 44%;
+    }
+
+    .lot-card__info {
+      right: 18px;
+      bottom: 16px;
+      left: 18px;
+    }
+
+    .lot-card--wide[data-image='photo'] .lot-card__info {
+      right: 18px;
+      bottom: 16px;
+    }
+
+    .lot-card--wide[data-image='photo'] .lot-card__info > * {
+      max-width: 48%;
+    }
+
+    .lot-card__title {
+      font-size: clamp(20px, 1.55vw, 25px);
+    }
+
+    .lot-card--tall .lot-card__title {
+      font-size: clamp(23px, 2vw, 32px);
+    }
+
+    .lot-card--xl .lot-card__title {
+      font-size: clamp(28px, 3vw, 48px);
+    }
+
+    .lot-card__line {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 7px;
+      font-size: 15px;
+    }
+
+    .lot-card--wide .lot-card__line {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 4px 14px;
+    }
+
+    .lot-card__price {
+      font-size: 18px;
+    }
+
+    .lot-card--wide .lot-card__description {
+      display: -webkit-box;
+      max-width: 34ch;
+      margin-top: 10px;
+      overflow: hidden;
+      color: #b5bcb9;
+      font-size: 15px;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+    }
+
+    .lot-card--wide:hover .lot-card__description,
+    .lot-card--wide:focus-within .lot-card__description {
+      -webkit-line-clamp: 1;
+    }
+
+    .lot-card__more,
+    .lot-card--xl .lot-card__more {
+      display: flex;
+      max-height: 0;
+      margin-top: 0;
+      opacity: 0;
+      transform: translateY(12px);
+      transition:
+        max-height 0.5s var(--ease-stage),
+        opacity 0.35s,
+        transform 0.5s var(--ease-stage),
+        margin 0.5s;
+    }
+
+    .lot-card:hover .lot-card__more,
+    .lot-card:focus-within .lot-card__more {
+      max-height: 48px;
+      margin-top: 12px;
+      opacity: 1;
+      transform: none;
+    }
+
+    .lot-card__top {
+      top: 10px;
+      right: 10px;
+      left: 18px;
+      gap: 8px;
+    }
+  }
+
+  @media (min-width: 1101px) {
+    .lot-card {
+      grid-column: span 3;
+    }
+
+    .lot-card--xl,
+    .lot-card--wide {
+      grid-column: span 6;
+    }
+  }
+
+  @media (min-width: 901px) and (hover: hover) {
+    .lot-card:hover .lot-card__object {
+      transform: translateY(-16px) scale(0.97);
+    }
+
+    .lot-card--wide:hover .lot-card__object {
+      transform: translateY(-8px) scale(1.045);
+    }
+
+    .lot-card--tall:hover .lot-card__object,
+    .lot-card--tall:focus-within .lot-card__object,
+    .lot-card--xl:hover .lot-card__object {
+      transform: translateY(-34px) scale(1.03);
+    }
+
+    .lot-card[data-image='photo']:hover .lot-card__photo {
+      transform: scale(1.03);
+    }
+  }
+}
