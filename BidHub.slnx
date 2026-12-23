@@ -4,6 +4,9 @@
     <Project Path="src/BidHub.Realtime/BidHub.Realtime.csproj" />
     <Project Path="src/BidHub.Worker/BidHub.Worker.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Identity/BidHub.Identity.csproj" />
+  </Folder>
   <Folder Name="/src/Shared/">
     <Project Path="src/Shared/BidHub.Messaging/BidHub.Messaging.csproj" />
     <Project Path="src/Shared/BidHub.Persistence/BidHub.Persistence.csproj" />
