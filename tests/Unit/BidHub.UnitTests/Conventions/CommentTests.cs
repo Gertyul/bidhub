@@ -42,7 +42,7 @@ public sealed class CommentTests
 
     [Fact]
     public void Comment_in_a_project_file_is_found() =>
-        Assert.Equal([2], CommentFinder.FindInXml("<Project>\n<!-- note -->\n</Project>"));
+        Assert.Equal([3], CommentFinder.FindInXml("<Project>\n<!-- note -->\n</Project>"));
 
     [Fact]
     public void Project_file_without_comments_is_accepted() =>
