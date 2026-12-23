@@ -1,0 +1,158 @@
+name: bidhub
+
+x-dotnet-healthcheck: &dotnet-healthcheck
+  test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+  interval: 10s
+  timeout: 5s
+  retries: 5
+  start_period: 30s
+  start_interval: 1s
+
+x-postgres-connection: &postgres-connection
+  ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-bidhub};Username=${POSTGRES_USER:-bidhub};Password=${POSTGRES_PASSWORD:-bidhub_dev}"
+
+x-mongo-connection: &mongo-connection
+  ConnectionStrings__Mongo: "mongodb://${MONGO_USER:-bidhub}:${MONGO_PASSWORD:-bidhub_dev}@mongo:27017"
+
+x-redis-connection: &redis-connection
+  ConnectionStrings__Redis: "redis:6379"
+
+x-rabbitmq-connection: &rabbitmq-connection
+  ConnectionStrings__RabbitMq: "amqp://${RABBITMQ_USER:-bidhub}:${RABBITMQ_PASSWORD:-bidhub_dev}@rabbitmq:5672"
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bidhub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bidhub_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-bidhub}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+      start_interval: 1s
+
+  mongo:
+    image: mongo:8.0.40
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-bidhub}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-bidhub_dev}
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --host $$HOSTNAME --eval 'quit(db.adminCommand({ ping: 1 }).ok ? 0 : 1)'"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+      start_interval: 2s
+
+  redis:
+    image: redis:8.6.10-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+      start_interval: 1s
+
+  rabbitmq:
+    image: rabbitmq:4.4.2-management-alpine
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-bidhub}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-bidhub_dev}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 15s
+      timeout: 15s
+      retries: 5
+      start_period: 90s
+      start_interval: 3s
+
+  api:
+    build:
+      context: .
+      args:
+        PROJECT: BidHub.Api
+    restart: unless-stopped
+    environment:
+      <<: [*postgres-connection, *mongo-connection, *redis-connection]
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck: *dotnet-healthcheck
+
+  realtime:
+    build:
+      context: .
+      args:
+        PROJECT: BidHub.Realtime
+    restart: unless-stopped
+    environment:
+      <<: [*redis-connection, *rabbitmq-connection]
+    ports:
+      - "127.0.0.1:${REALTIME_PORT:-8081}:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *dotnet-healthcheck
+
+  worker:
+    build:
+      context: .
+      args:
+        PROJECT: BidHub.Worker
+    restart: unless-stopped
+    environment:
+      <<: [*postgres-connection, *mongo-connection, *rabbitmq-connection]
+    ports:
+      - "127.0.0.1:${WORKER_PORT:-8082}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck: *dotnet-healthcheck
+
+volumes:
+  postgres-data:
+  mongo-data:
+  mongo-config:
+  redis-data:
+  rabbitmq-data:
