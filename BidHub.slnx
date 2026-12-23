@@ -14,5 +14,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Integration/BidHub.IntegrationTests/BidHub.IntegrationTests.csproj" />
+    <Project Path="tests/Unit/BidHub.UnitTests/BidHub.UnitTests.csproj" />
   </Folder>
 </Solution>
