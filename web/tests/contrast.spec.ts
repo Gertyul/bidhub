@@ -87,28 +87,29 @@ const measureContrast = (page: Page, picture: string, texts: ShownText[]) =>
     { source: picture, shownTexts: texts },
   );
 
+const cardCount = 7;
+
 for (const [device, size] of Object.entries({
   desktop: { width: 1280, height: 1600 },
   phone: { width: 390, height: 2400 },
 })) {
   for (const state of ['resting', 'hovered']) {
-    test(`text over photos is readable on ${device}, ${state}`, async ({ page }) => {
-      await openStory(page, 'entities-lot-lotcard--photos', size);
-      const cards = page.locator('.lot-card');
-      await expect(cards).toHaveCount(7);
-      const failures: string[] = [];
-      let checked = 0;
-      for (const card of await cards.all()) {
+    for (let index = 0; index < cardCount; index += 1) {
+      test(`text over photo ${index + 1} is readable on ${device}, ${state}`, async ({ page }) => {
+        await openStory(page, 'entities-lot-lotcard--photos', size);
+        const cards = page.locator('.lot-card');
+        await expect(cards).toHaveCount(cardCount);
+        const card = cards.nth(index);
         if (state === 'hovered') await card.hover({ position: { x: 20, y: 20 } });
         const texts = await findShownTexts(card);
+        expect(texts.length).toBeGreaterThanOrEqual(3);
         const picture = await photographWithoutText(page, card);
-        for (const { label, contrast } of await measureContrast(page, picture, texts)) {
-          checked += 1;
-          if (contrast < minimumContrast) failures.push(`${label}: ${contrast.toFixed(2)}`);
-        }
-      }
-      expect(checked).toBeGreaterThanOrEqual(21);
-      expect(failures).toEqual([]);
-    });
+        const measured = await measureContrast(page, picture, texts);
+        const failures = measured
+          .filter(({ contrast }) => contrast < minimumContrast)
+          .map(({ label, contrast }) => `${label}: ${contrast.toFixed(2)}`);
+        expect(failures).toEqual([]);
+      });
+    }
   }
 }
