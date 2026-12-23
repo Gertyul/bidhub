@@ -4,6 +4,7 @@ COPY Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY src/BidHub.Api/BidHub.Api.csproj src/BidHub.Api/
 COPY src/BidHub.Realtime/BidHub.Realtime.csproj src/BidHub.Realtime/
 COPY src/BidHub.Worker/BidHub.Worker.csproj src/BidHub.Worker/
+COPY src/Modules/Identity/BidHub.Identity.csproj src/Modules/Identity/
 COPY src/Shared/BidHub.Messaging/BidHub.Messaging.csproj src/Shared/BidHub.Messaging/
 COPY src/Shared/BidHub.Persistence/BidHub.Persistence.csproj src/Shared/BidHub.Persistence/
 RUN --mount=type=cache,target=/root/.nuget/packages dotnet restore src/BidHub.Api && dotnet restore src/BidHub.Realtime && dotnet restore src/BidHub.Worker
@@ -18,4 +19,4 @@ WORKDIR /app
 COPY --from=build /app .
 USER $APP_UID
 EXPOSE 8080
-ENTRYPOINT ["sh", "-c", "exec dotnet \"$APP_ASSEMBLY\""]
+ENTRYPOINT ["sh", "-c", "exec dotnet \"$APP_ASSEMBLY\" \"$@\"", "--"]
