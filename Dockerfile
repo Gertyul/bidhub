@@ -7,6 +7,7 @@ COPY src/BidHub.Worker/BidHub.Worker.csproj src/BidHub.Worker/
 COPY src/Modules/Identity/BidHub.Identity.csproj src/Modules/Identity/
 COPY src/Shared/BidHub.Messaging/BidHub.Messaging.csproj src/Shared/BidHub.Messaging/
 COPY src/Shared/BidHub.Persistence/BidHub.Persistence.csproj src/Shared/BidHub.Persistence/
+COPY src/Shared/BidHub.Web/BidHub.Web.csproj src/Shared/BidHub.Web/
 RUN --mount=type=cache,target=/root/.nuget/packages dotnet restore src/BidHub.Api && dotnet restore src/BidHub.Realtime && dotnet restore src/BidHub.Worker
 COPY src src
 ARG PROJECT
