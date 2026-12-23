@@ -7,16 +7,21 @@ namespace BidHub.Identity.Application;
 
 internal sealed record UserProfile(Guid Id, string Email, string DisplayName, string[] Roles);
 
-internal sealed class AccountService(IdentityDbContext db, IPasswordHasher passwordHasher, TimeProvider timeProvider)
+internal sealed class AccountService(IdentityDbContext db, PasswordHashingGate passwordHashing, TimeProvider timeProvider)
 {
     public async Task<AuthResult<UserProfile>> RegisterAsync(
         RegisterRequest request,
         CancellationToken cancellationToken)
     {
+        if (await passwordHashing.TryHashAsync(request.Password, cancellationToken) is not { } passwordHash)
+        {
+            return AuthError.ServerBusy;
+        }
+
         var user = User.Create(
             request.Email,
             request.DisplayName,
-            passwordHasher.Hash(request.Password),
+            passwordHash,
             Role.Buyer,
             timeProvider.GetUtcNow());
         db.Users.Add(user);

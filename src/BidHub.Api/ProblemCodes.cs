@@ -14,6 +14,7 @@ internal static class ProblemCodes
         StatusCodes.Status405MethodNotAllowed => "method_not_allowed",
         StatusCodes.Status413PayloadTooLarge => "payload_too_large",
         StatusCodes.Status415UnsupportedMediaType => "unsupported_media_type",
+        StatusCodes.Status429TooManyRequests => "rate_limited",
         >= 500 => "internal_error",
         _ => "request_failed",
     };

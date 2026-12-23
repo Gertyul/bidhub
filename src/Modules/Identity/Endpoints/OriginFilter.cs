@@ -1,10 +1,11 @@
 using BidHub.Identity.Application;
+using BidHub.Web.Origins;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 
 namespace BidHub.Identity.Endpoints;
 
-internal sealed class OriginFilter(IOptions<IdentityModuleOptions> options) : IEndpointFilter
+internal sealed class OriginFilter(IOptions<AllowedOriginsOptions> options) : IEndpointFilter
 {
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
