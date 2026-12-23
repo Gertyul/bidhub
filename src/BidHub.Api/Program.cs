@@ -46,4 +46,5 @@ app.MapHealthChecks("/health/ready");
 app.MapApi().MapIdentityEndpoints();
 app.EnsureRequestsHaveValidators();
 
+// temporary comment
 app.Run();
