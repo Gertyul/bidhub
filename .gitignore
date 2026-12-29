@@ -10,6 +10,7 @@ TestResults/
 node_modules/
 dist/
 coverage/
+.data/
 playwright-report/
 test-results/
 storybook-static/

@@ -4,7 +4,11 @@ using BidHub.Web;
 
 namespace BidHub.Catalog.Application;
 
-internal sealed class LotService(LotStore lots, TimeProvider timeProvider)
+internal sealed class LotService(
+    LotStore lots,
+    PhotoFileStore photoFiles,
+    PhotoRemoval photoRemoval,
+    TimeProvider timeProvider)
 {
     private readonly LotSubmissionValidator _submissionValidator = new(timeProvider);
 
@@ -86,10 +90,27 @@ internal sealed class LotService(LotStore lots, TimeProvider timeProvider)
         Guid id,
         Guid sellerId,
         long version,
-        CancellationToken cancellationToken) =>
-        await lots.TryDeleteAsync(id, sellerId, version, cancellationToken)
-            ? null
-            : await ExplainRefusalAsync(id, sellerId, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        var lot = await lots.FindOwnAsync(id, sellerId, cancellationToken);
+
+        if (lot is null || !lot.IsEditable || lot.Version != version)
+        {
+            return ExplainRefusal(lot);
+        }
+
+        var photoIds = lot.Photos.Select(photo => photo.Id).ToArray();
+        var window = await photoFiles.ScheduleCheckAsync(photoIds, cancellationToken);
+
+        if (!await lots.TryDeleteAsync(id, sellerId, version, window, CancellationToken.None))
+        {
+            return await ExplainRefusalAsync(id, sellerId, cancellationToken);
+        }
+
+        await photoRemoval.TryDeleteFilesAsync(photoIds);
+
+        return null;
+    }
 
     private static LotContent ToContent(ILotContent request)
     {
@@ -109,7 +130,7 @@ internal sealed class LotService(LotStore lots, TimeProvider timeProvider)
     private static DateTimeOffset? ToStoredPrecision(DateTimeOffset? time) =>
         time is { } value ? DateTimeOffset.FromUnixTimeMilliseconds(value.ToUnixTimeMilliseconds()) : null;
 
-    private static ApiError ExplainRefusal(Lot? lot) => lot switch
+    internal static ApiError ExplainRefusal(Lot? lot) => lot switch
     {
         null => CatalogError.LotNotFound,
         { IsEditable: false } => CatalogError.LotNotEditable,

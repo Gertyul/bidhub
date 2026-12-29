@@ -6,6 +6,8 @@ internal sealed class Lot
 {
     public static readonly LotStatus[] EditableStatuses = [LotStatus.Draft, LotStatus.Returned];
 
+    public static readonly LotStatus[] PublicStatuses = [LotStatus.Scheduled];
+
     public required Guid Id { get; init; }
 
     public required Guid SellerId { get; init; }
@@ -25,6 +27,8 @@ internal sealed class Lot
     public required string Category { get; init; }
 
     public required BsonDocument Attributes { get; init; }
+
+    public LotPhoto[] Photos { get; init; } = [];
 
     public long? StartPriceCents { get; init; }
 

@@ -3,7 +3,10 @@ using Microsoft.Extensions.Options;
 
 namespace BidHub.Web.RateLimiting;
 
-internal sealed record ClientIpRateLimit(string Name, Func<IServiceProvider, RateLimitRule> GetRule);
+internal sealed record ClientIpRateLimit(
+    string Name,
+    Func<IServiceProvider, RateLimitRule> GetRule,
+    bool ReplacesApiLimit = false);
 
 internal sealed class ClientIpRateLimitMiddleware(
     RequestDelegate next,
@@ -37,6 +40,7 @@ internal sealed class ClientIpRateLimitMiddleware(
         var endpointLimits = context.GetEndpoint()?.Metadata.GetOrderedMetadata<ClientIpRateLimit>() ?? [];
 
         return context.Request.Path.StartsWithSegments(ApiRoutes.Prefix)
+            && !endpointLimits.Any(limit => limit.ReplacesApiLimit)
             ? endpointLimits.Prepend(_apiLimit)
             : endpointLimits;
     }

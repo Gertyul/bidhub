@@ -3,6 +3,7 @@
 **/.vs
 **/TestResults
 **/node_modules
+.data
 .git
 .claude
 .env

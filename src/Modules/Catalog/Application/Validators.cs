@@ -22,6 +22,19 @@ internal sealed class SubmitLotRequestValidator : AbstractValidator<SubmitLotReq
     public SubmitLotRequestValidator() => RuleFor(x => x.Version).GreaterThan(0);
 }
 
+internal sealed class OrderPhotosRequestValidator : AbstractValidator<OrderPhotosRequest>
+{
+    public OrderPhotosRequestValidator()
+    {
+        RuleFor(x => x.Version).GreaterThan(0);
+        RuleFor(x => x.PhotoIds)
+            .Cascade(CascadeMode.Stop)
+            .NotNull()
+            .Must(ids => ids.Length <= LotPhoto.MaximumPerLot && ids.Distinct().Count() == ids.Length)
+            .WithMessage($"'Photo Ids' must contain at most {LotPhoto.MaximumPerLot} different photos.");
+    }
+}
+
 internal sealed class ApproveLotRequestValidator : AbstractValidator<ApproveLotRequest>
 {
     public ApproveLotRequestValidator() => RuleFor(x => x.Submission).GreaterThan(0);
@@ -88,6 +101,7 @@ internal sealed class LotSubmissionValidator : AbstractValidator<Lot>
     public LotSubmissionValidator(TimeProvider timeProvider)
     {
         RuleFor(x => x.Description).NotEmpty();
+        RuleFor(x => x.Photos).NotEmpty().WithMessage("Add at least one photo.");
         RuleFor(x => x.StartPriceCents).NotNull();
         RuleFor(x => x.StartsAt)
             .Cascade(CascadeMode.Stop)

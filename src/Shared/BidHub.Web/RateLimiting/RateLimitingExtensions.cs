@@ -32,7 +32,8 @@ public static class RateLimitingExtensions
     public static TBuilder LimitByClientIp<TBuilder>(
         this TBuilder endpoints,
         string name,
-        Func<IServiceProvider, RateLimitRule> getRule)
+        Func<IServiceProvider, RateLimitRule> getRule,
+        bool replacesApiLimit = false)
         where TBuilder : IEndpointConventionBuilder =>
-        endpoints.WithMetadata(new ClientIpRateLimit(name, getRule));
+        endpoints.WithMetadata(new ClientIpRateLimit(name, getRule, replacesApiLimit));
 }

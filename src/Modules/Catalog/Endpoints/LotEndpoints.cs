@@ -38,12 +38,18 @@ internal static class LotEndpoints
     private static async Task<IResult> SearchAsync(
         LotSearchQuery query,
         LotStore lots,
+        IOptions<CatalogModuleOptions> options,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok((await lots.SearchAsync(query, cancellationToken)).Select(PublicLotSummary.From));
+        TypedResults.Ok((await lots.SearchAsync(query, cancellationToken))
+            .Select(lot => PublicLotSummary.From(lot, options.Value.Photos.PublicBaseUrl)));
 
-    private static async Task<IResult> FindPublicAsync(Guid id, LotStore lots, CancellationToken cancellationToken) =>
+    private static async Task<IResult> FindPublicAsync(
+        Guid id,
+        LotStore lots,
+        IOptions<CatalogModuleOptions> options,
+        CancellationToken cancellationToken) =>
         await lots.FindPublicAsync(id, cancellationToken) is { } lot
-            ? TypedResults.Ok(PublicLotDetails.From(lot))
+            ? TypedResults.Ok(PublicLotDetails.From(lot, options.Value.Photos.PublicBaseUrl))
             : CatalogError.LotNotFound.ToProblem();
 
     private static async Task<IResult> ListOwnAsync(

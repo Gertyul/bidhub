@@ -4,11 +4,16 @@
     <PackageReference Include="FluentValidation" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="MongoDB.Driver" />
+    <PackageReference Include="NetVips" />
+    <PackageReference Include="NetVips.Native" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../Shared/BidHub.Contracts/BidHub.Contracts.csproj" />
     <ProjectReference Include="../../Shared/BidHub.Web/BidHub.Web.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="licenses/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="BidHub.IntegrationTests" />

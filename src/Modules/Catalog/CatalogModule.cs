@@ -18,13 +18,18 @@ public static class CatalogModule
     {
         var services = builder.Services;
 
-        AddDecisions(services);
+        AddStores(services);
+        services.AddSingleton<PhotoProcessor>();
+        services.AddSingleton<PhotoGate>();
+        services.AddSingleton<PhotoRemoval>();
+        services.AddSingleton<PhotoService>();
         services.AddSingleton<LotService>();
         services.AddScoped<ModerationService>();
 
         services.AddSingleton<IValidator<CreateLotRequest>, CreateLotRequestValidator>();
         services.AddSingleton<IValidator<UpdateLotRequest>, UpdateLotRequestValidator>();
         services.AddSingleton<IValidator<SubmitLotRequest>, SubmitLotRequestValidator>();
+        services.AddSingleton<IValidator<OrderPhotosRequest>, OrderPhotosRequestValidator>();
         services.AddSingleton<IValidator<ApproveLotRequest>, ApproveLotRequestValidator>();
         services.AddSingleton<IValidator<ReturnLotRequest>, ReturnLotRequestValidator>();
         services.AddSingleton<IValidator<LotSearchQuery>, ParsedQueryValidator<LotSearchQuery>>();
@@ -34,10 +39,12 @@ public static class CatalogModule
         return builder;
     }
 
-    public static IHostApplicationBuilder AddCatalogDecisionDelivery(this IHostApplicationBuilder builder)
+    public static IHostApplicationBuilder AddCatalogBackgroundWork(this IHostApplicationBuilder builder)
     {
-        AddDecisions(builder.Services);
+        AddStores(builder.Services);
+        builder.Services.AddSingleton<PhotoCleanup>();
         builder.Services.AddHostedService<DecisionDeliveryWorker>();
+        builder.Services.AddHostedService<PhotoCleanupWorker>();
 
         return builder;
     }
@@ -45,6 +52,7 @@ public static class CatalogModule
     public static IEndpointRouteBuilder MapCatalogEndpoints(this IEndpointRouteBuilder routes)
     {
         LotEndpoints.Map(routes);
+        PhotoEndpoints.Map(routes);
         ModerationEndpoints.Map(routes);
 
         return routes;
@@ -55,9 +63,10 @@ public static class CatalogModule
         await using var scope = services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<CatalogDbContext>().Database.MigrateAsync(cancellationToken);
         await scope.ServiceProvider.GetRequiredService<LotCollection>().CreateIndexesAsync(cancellationToken);
+        await scope.ServiceProvider.GetRequiredService<PhotoFileStore>().CreateIndexesAsync(cancellationToken);
     }
 
-    private static void AddDecisions(IServiceCollection services)
+    private static void AddStores(IServiceCollection services)
     {
         services.AddSingleton<IValidateOptions<CatalogModuleOptions>, CatalogModuleOptionsValidator>();
         services.AddOptions<CatalogModuleOptions>()
@@ -71,6 +80,10 @@ public static class CatalogModule
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<LotCollection>();
         services.AddSingleton<LotStore>();
+        services.AddSingleton<PhotoFileStore>();
+        services.AddSingleton<PhotoDirectory>();
+        services.AddSingleton<IPhotoStorage, LocalPhotoStorage>();
+        services.AddSingleton<IncomingPhotos>();
         services.AddScoped<DecisionDelivery>();
     }
 }

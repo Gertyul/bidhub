@@ -12,6 +12,8 @@ internal sealed class CatalogModuleOptions
     public CatalogRateLimits RateLimits { get; init; } = new();
 
     public DecisionDeliveryOptions DecisionDelivery { get; init; } = new();
+
+    public PhotoOptions Photos { get; init; } = new();
 }
 
 internal sealed class CatalogRateLimits
@@ -77,6 +79,11 @@ internal sealed class CatalogModuleOptionsValidator : IValidateOptions<CatalogMo
         if (delivery.MaximumRetryDelay < delivery.RetryDelay)
         {
             yield return "Catalog:DecisionDelivery:MaximumRetryDelay must not be shorter than RetryDelay.";
+        }
+
+        foreach (var failure in options.Photos.GetFailures())
+        {
+            yield return failure;
         }
     }
 }

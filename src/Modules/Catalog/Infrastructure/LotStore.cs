@@ -26,10 +26,13 @@ internal sealed class LotStore(LotCollection collection)
     private static readonly UpdateDefinitionBuilder<Lot> Update = Builders<Lot>.Update;
     private static readonly FindOneAndUpdateOptions<Lot> ReturnUpdated = new() { ReturnDocument = ReturnDocument.After };
 
+    private static readonly FilterDefinition<Lot> IsPublic = Filter.In(lot => lot.Status, Lot.PublicStatuses);
+
     private static readonly ProjectionDefinition<Lot> SummaryFields = Builders<Lot>.Projection
         .Include(lot => lot.Title)
         .Include(lot => lot.Category)
         .Include(lot => lot.Attributes)
+        .Include(lot => lot.Photos)
         .Include(lot => lot.StartPriceCents)
         .Include(lot => lot.StartsAt)
         .Include(lot => lot.EndsAt);
@@ -48,7 +51,7 @@ internal sealed class LotStore(LotCollection collection)
         await _lots.Find(lot => lot.Id == id && lot.SellerId == sellerId).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<PublicLot?> FindPublicAsync(Guid id, CancellationToken cancellationToken) =>
-        await _lots.Find(lot => lot.Id == id && lot.Status == LotStatus.Scheduled)
+        await _lots.Find(Filter.Eq(lot => lot.Id, id) & IsPublic)
             .Project<PublicLot>(DetailsFields)
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -134,8 +137,84 @@ internal sealed class LotStore(LotCollection collection)
             ReturnUpdated,
             cancellationToken);
 
-    public async Task<bool> TryDeleteAsync(Guid id, Guid sellerId, long version, CancellationToken cancellationToken) =>
-        (await _lots.DeleteOneAsync(Editable(id, sellerId, version), cancellationToken)).DeletedCount == 1;
+    public async Task<bool> TryDeleteAsync(
+        Guid id,
+        Guid sellerId,
+        long version,
+        CommitWindow window,
+        CancellationToken cancellationToken) =>
+        await _lots.FindOneAndDeleteAsync(
+            Editable(id, sellerId, version) & window.IsOpen<Lot>(),
+            new FindOneAndDeleteOptions<Lot> { MaxTime = window.Timeout },
+            cancellationToken) is not null;
+
+    public async Task<Lot?> TryAddPhotoAsync(
+        Guid id,
+        Guid sellerId,
+        LotPhoto photo,
+        CommitWindow window,
+        DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        await _lots.FindOneAndUpdateAsync(
+            Editable(id, sellerId)
+                & Filter.SizeLt(lot => lot.Photos, LotPhoto.MaximumPerLot)
+                & window.IsOpen<Lot>(),
+            Update
+                .Push(lot => lot.Photos, photo)
+                .Set(lot => lot.UpdatedAt, now)
+                .Inc(lot => lot.Version, 1),
+            ReturnUpdatedWithin(window),
+            cancellationToken);
+
+    public async Task<Lot?> TryRemovePhotoAsync(
+        Guid id,
+        Guid sellerId,
+        long version,
+        Guid photoId,
+        CommitWindow window,
+        DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        await _lots.FindOneAndUpdateAsync(
+            Editable(id, sellerId, version) & HasPhoto(photoId) & window.IsOpen<Lot>(),
+            Update
+                .PullFilter(lot => lot.Photos, photo => photo.Id == photoId)
+                .Set(lot => lot.UpdatedAt, now)
+                .Inc(lot => lot.Version, 1),
+            ReturnUpdatedWithin(window),
+            cancellationToken);
+
+    public async Task<Lot?> TryOrderPhotosAsync(
+        Guid id,
+        Guid sellerId,
+        long version,
+        LotPhoto[] photos,
+        DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        await _lots.FindOneAndUpdateAsync(
+            Editable(id, sellerId, version),
+            Update
+                .Set(lot => lot.Photos, photos)
+                .Set(lot => lot.UpdatedAt, now)
+                .Inc(lot => lot.Version, 1),
+            ReturnUpdated,
+            cancellationToken);
+
+    public Task<bool> HasPhotoAsync(Guid id, Guid photoId, CancellationToken cancellationToken) =>
+        _lots.Find(Filter.Eq(lot => lot.Id, id) & HasPhoto(photoId)).AnyAsync(cancellationToken);
+
+    public Task<bool> HasPublicPhotoAsync(Guid id, Guid photoId, int longEdge, CancellationToken cancellationToken) =>
+        HasPhotoSizeAsync(id, photoId, longEdge, IsPublic, cancellationToken);
+
+    public Task<bool> HasOwnPhotoAsync(
+        Guid id,
+        Guid sellerId,
+        Guid photoId,
+        int longEdge,
+        CancellationToken cancellationToken) =>
+        HasPhotoSizeAsync(id, photoId, longEdge, Filter.Eq(lot => lot.SellerId, sellerId), cancellationToken);
+
+    public Task<bool> HasPhotoInReviewAsync(Guid id, Guid photoId, int longEdge, CancellationToken cancellationToken) =>
+        HasPhotoSizeAsync(id, photoId, longEdge, Filter.Eq(lot => lot.Status, LotStatus.InReview), cancellationToken);
 
     public async Task<DecisionDeliveryResult> ApplyDecisionAsync(
         ModerationDecision decision,
@@ -173,7 +252,7 @@ internal sealed class LotStore(LotCollection collection)
 
     public static FilterDefinition<Lot> BuildFilter(LotSearchQuery query)
     {
-        List<FilterDefinition<Lot>> filters = [Filter.Eq(lot => lot.Status, LotStatus.Scheduled)];
+        List<FilterDefinition<Lot>> filters = [IsPublic];
 
         if (query.Words.Length > 0)
         {
@@ -238,10 +317,31 @@ internal sealed class LotStore(LotCollection collection)
     };
 
     private static FilterDefinition<Lot> Editable(Guid id, Guid sellerId, long version) =>
+        Editable(id, sellerId) & Filter.Eq(lot => lot.Version, version);
+
+    private static FilterDefinition<Lot> Editable(Guid id, Guid sellerId) =>
         Filter.Eq(lot => lot.Id, id)
         & Filter.Eq(lot => lot.SellerId, sellerId)
-        & Filter.In(lot => lot.Status, Lot.EditableStatuses)
-        & Filter.Eq(lot => lot.Version, version);
+        & Filter.In(lot => lot.Status, Lot.EditableStatuses);
+
+    private static FilterDefinition<Lot> HasPhoto(Guid photoId) =>
+        Filter.ElemMatch(lot => lot.Photos, photo => photo.Id == photoId);
+
+    private static FindOneAndUpdateOptions<Lot> ReturnUpdatedWithin(CommitWindow window) =>
+        new() { ReturnDocument = ReturnDocument.After, MaxTime = window.Timeout };
+
+    private Task<bool> HasPhotoSizeAsync(
+        Guid id,
+        Guid photoId,
+        int longEdge,
+        FilterDefinition<Lot> access,
+        CancellationToken cancellationToken) =>
+        _lots.Find(Filter.Eq(lot => lot.Id, id)
+                & access
+                & Filter.ElemMatch(
+                    lot => lot.Photos,
+                    photo => photo.Id == photoId && photo.Sizes.Any(size => size.LongEdge == longEdge)))
+            .AnyAsync(cancellationToken);
 
     private async Task<PagedList<T>> ReadPageAsync<T>(
         FilterDefinition<Lot> filter,

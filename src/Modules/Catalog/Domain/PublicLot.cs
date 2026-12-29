@@ -14,6 +14,8 @@ internal sealed class PublicLot
 
     public required BsonDocument Attributes { get; init; }
 
+    public LotPhoto[] Photos { get; init; } = [];
+
     public required long StartPriceCents { get; init; }
 
     public required DateTimeOffset StartsAt { get; init; }
