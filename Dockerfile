@@ -4,7 +4,9 @@ COPY Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY src/BidHub.Api/BidHub.Api.csproj src/BidHub.Api/
 COPY src/BidHub.Realtime/BidHub.Realtime.csproj src/BidHub.Realtime/
 COPY src/BidHub.Worker/BidHub.Worker.csproj src/BidHub.Worker/
+COPY src/Modules/Catalog/BidHub.Catalog.csproj src/Modules/Catalog/
 COPY src/Modules/Identity/BidHub.Identity.csproj src/Modules/Identity/
+COPY src/Shared/BidHub.Contracts/BidHub.Contracts.csproj src/Shared/BidHub.Contracts/
 COPY src/Shared/BidHub.Messaging/BidHub.Messaging.csproj src/Shared/BidHub.Messaging/
 COPY src/Shared/BidHub.Persistence/BidHub.Persistence.csproj src/Shared/BidHub.Persistence/
 COPY src/Shared/BidHub.Web/BidHub.Web.csproj src/Shared/BidHub.Web/

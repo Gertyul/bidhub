@@ -110,6 +110,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      mongo:
+        condition: service_healthy
 
   api:
     build:
@@ -160,6 +162,8 @@ services:
     ports:
       - "127.0.0.1:${WORKER_PORT:-8082}:8080"
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       mongo:

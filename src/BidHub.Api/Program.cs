@@ -1,5 +1,6 @@
 using BidHub.Api;
 using BidHub.Api.Protection;
+using BidHub.Catalog;
 using BidHub.Identity;
 using BidHub.Persistence;
 using BidHub.Web;
@@ -15,6 +16,7 @@ builder.AddMongo();
 builder.AddRedis(failureStatus: HealthStatus.Degraded);
 builder.AddApiProtection();
 builder.AddIdentityModule();
+builder.AddCatalogModule();
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemCodes.AddDefaultCode);
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 
@@ -23,6 +25,7 @@ var app = builder.Build();
 if (args is ["migrate"])
 {
     await app.Services.MigrateIdentityAsync();
+    await app.Services.MigrateCatalogAsync();
     return;
 }
 
@@ -43,7 +46,7 @@ app.UseAuthorization();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready");
-app.MapApi().MapIdentityEndpoints();
+app.MapApi().MapIdentityEndpoints().MapCatalogEndpoints();
 app.EnsureRequestsHaveValidators();
 
 app.Run();
