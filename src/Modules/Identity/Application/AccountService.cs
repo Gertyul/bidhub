@@ -1,5 +1,6 @@
 using BidHub.Identity.Domain;
 using BidHub.Identity.Infrastructure;
+using BidHub.Web;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -9,7 +10,7 @@ internal sealed record UserProfile(Guid Id, string Email, string DisplayName, st
 
 internal sealed class AccountService(IdentityDbContext db, PasswordHashingGate passwordHashing, TimeProvider timeProvider)
 {
-    public async Task<AuthResult<UserProfile>> RegisterAsync(
+    public async Task<ApiResult<UserProfile>> RegisterAsync(
         RegisterRequest request,
         CancellationToken cancellationToken)
     {
@@ -43,6 +44,19 @@ internal sealed class AccountService(IdentityDbContext db, PasswordHashingGate p
             .Where(user => user.Id == userId)
             .Select(user => new UserProfile(user.Id, user.Email, user.DisplayName, user.Roles))
             .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<UserProfile?> EnableSellerAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE identity.users
+            SET roles = array_append(roles, {Role.Seller})
+            WHERE id = {userId} AND NOT ({Role.Seller} = ANY(roles))
+            """,
+            cancellationToken);
+
+        return await FindProfileAsync(userId, cancellationToken);
+    }
 
     private static bool IsDuplicateEmail(DbUpdateException exception) =>
         exception.InnerException is PostgresException

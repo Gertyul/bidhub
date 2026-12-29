@@ -1,3 +1,4 @@
+using BidHub.Catalog;
 using BidHub.Messaging;
 using BidHub.Persistence;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -7,6 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddPostgres();
 builder.AddMongo();
 builder.AddRabbitMq();
+builder.AddCatalogDecisionDelivery();
 
 var app = builder.Build();
 

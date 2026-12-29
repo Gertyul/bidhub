@@ -9,10 +9,11 @@ namespace BidHub.IntegrationTests;
 public sealed class StoresFixture : IAsyncLifetime
 {
     public const string PostgresImage = "postgres:18.7-alpine";
+    public const string MongoImage = "mongo:8.0.40";
     public const string RedisImage = "redis:8.6.10-alpine";
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PostgresImage).Build();
-    private readonly MongoDbContainer _mongo = new MongoDbBuilder("mongo:8.0.40").Build();
+    private readonly MongoDbContainer _mongo = new MongoDbBuilder(MongoImage).Build();
     private readonly RedisContainer _redis = new RedisBuilder(RedisImage).Build();
     private readonly RabbitMqContainer _rabbitMq = new RabbitMqBuilder("rabbitmq:4.4.2-management-alpine").Build();
 

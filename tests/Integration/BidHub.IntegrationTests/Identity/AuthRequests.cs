@@ -48,12 +48,21 @@ internal static class AuthRequests
         string? origin = AllowedOrigin) =>
         client.PostWithCookieAsync("/api/auth/logout", refreshToken, origin);
 
-    public static async Task<HttpResponseMessage> GetWithTokenAsync(
+    public static Task<HttpResponseMessage> GetWithTokenAsync(
         this HttpClient client,
         string path,
-        string? accessToken)
+        string? accessToken) =>
+        client.SendWithTokenAsync(HttpMethod.Get, path, accessToken);
+
+    public static async Task<HttpResponseMessage> SendWithTokenAsync(
+        this HttpClient client,
+        HttpMethod method,
+        string path,
+        string? accessToken,
+        object? body = null)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        using var request = new HttpRequestMessage(method, path);
+        request.Content = body is null ? null : JsonContent.Create(body);
         request.Headers.Authorization = accessToken is null
             ? null
             : new AuthenticationHeaderValue("Bearer", accessToken);
