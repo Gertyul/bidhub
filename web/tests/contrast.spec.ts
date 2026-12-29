@@ -4,6 +4,7 @@ import { openStory } from './stories';
 const minimumContrast = 4.5;
 
 const textSelector = [
+  '.lot-card__lot > span',
   '.lot-card__title button',
   '.lot-card__price',
   '.lot-card__line > :last-child',
@@ -12,7 +13,7 @@ const textSelector = [
 ].join(', ');
 
 const hiddenText = `
-  .lot-card__info * { color: transparent !important; }
+  .lot-card__lot > span, .lot-card__info * { color: transparent !important; }
   .lot-card__info .button { opacity: 0; }
 `;
 

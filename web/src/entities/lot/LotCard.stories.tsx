@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
-import { expect, fn, userEvent, waitFor } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { live, lots } from '@storybook-assets/lots';
 import { LotCard, LotCardSkeleton } from './LotCard';
 
@@ -121,6 +121,21 @@ export const PhotoKeepsProportions: Story = {
       await expect(box.left).toBeGreaterThanOrEqual((card?.left ?? 0) - 1);
       await expect(box.right).toBeLessThanOrEqual((card?.right ?? 0) + 1);
     }
+  },
+};
+
+export const PhotosNameTheirLot: Story = {
+  render: photoCards,
+  play: async ({ canvasElement }) => {
+    const places = Array.from(canvasElement.querySelectorAll('article')).map((card) => {
+      const label = within(card)
+        .getByText(/^Lot \d+$/)
+        .getBoundingClientRect();
+      const box = card.getBoundingClientRect();
+      return `${Math.round(label.left - box.left)}, ${Math.round(label.top - box.top)}`;
+    });
+    await expect(places).toHaveLength(7);
+    await expect(new Set(places).size).toBe(1);
   },
 };
 

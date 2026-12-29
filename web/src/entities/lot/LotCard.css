@@ -198,6 +198,14 @@
     filter: brightness(1.16);
   }
 
+  .lot-card__lot {
+    position: absolute;
+    z-index: 1;
+    top: 10px;
+    left: 10px;
+    pointer-events: none;
+  }
+
   .lot-card__missing {
     position: absolute;
     inset: 0 0 98px;
@@ -375,6 +383,14 @@
     gap: 10px;
   }
 
+  @media (max-width: 900px) {
+    .lot-card[data-image='photo']:not(.lot-card--xl, .lot-card--wide) .lot-card__top .badge {
+      position: absolute;
+      top: 40px;
+      left: 6px;
+    }
+  }
+
   @media (min-width: 901px) {
     .lot-grid {
       grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -493,6 +509,11 @@
       margin-top: 12px;
       opacity: 1;
       transform: none;
+    }
+
+    .lot-card__lot {
+      top: 18px;
+      left: 18px;
     }
 
     .lot-card__top {

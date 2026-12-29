@@ -10,6 +10,7 @@ type PublicLot = components['schemas']['PublicLotSummary'];
 export type UpcomingLot = LotSummary & {
   id: string;
   category: string;
+  materials: string[];
   thumbnailSrc: string | null;
   startsAt: number;
   startsLabel: string;
@@ -36,6 +37,17 @@ const describeAttributes = (attributes: PublicLot['attributes']) =>
     .filter((value) => value !== undefined && value !== 'None')
     .join(' · ');
 
+const materialAttributes = ['material', 'stone', 'metal'];
+
+const listMaterials = (attributes: PublicLot['attributes']) =>
+  materialAttributes
+    .map((key) => attributes[key])
+    .filter((value) => typeof value === 'string' && value !== 'None')
+    .flatMap((value) => String(value).split(/,| and /))
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .map((name) => name.charAt(0).toUpperCase() + name.slice(1));
+
 export const toUpcomingLot = (lot: PublicLot, serverNow: number): UpcomingLot => {
   const startsAt = Date.parse(lot.startsAt);
   const startsLabel = formatStart(startsAt, serverNow);
@@ -45,6 +57,7 @@ export const toUpcomingLot = (lot: PublicLot, serverNow: number): UpcomingLot =>
     title: lot.title,
     category: lot.category,
     description: describeAttributes(lot.attributes),
+    materials: listMaterials(lot.attributes),
     image: lot.photo && toLotImage(lot.photo, lot.title),
     thumbnailSrc: lot.photo && pickSource(lot.photo, thumbnailEdge),
     hue: findCategory(lot.category).hue,
@@ -57,7 +70,7 @@ export const toUpcomingLot = (lot: PublicLot, serverNow: number): UpcomingLot =>
 
 type LotPhoto = { image: LotImage; thumbnailSrc: string };
 
-export type LotDetails = Omit<UpcomingLot, 'image' | 'thumbnailSrc' | 'status'> & {
+export type LotDetails = Omit<UpcomingLot, 'materials' | 'image' | 'thumbnailSrc' | 'status'> & {
   story: string | null;
   attributes: PublicLot['attributes'];
   photos: LotPhoto[];

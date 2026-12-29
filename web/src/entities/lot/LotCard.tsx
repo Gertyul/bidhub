@@ -105,6 +105,11 @@ export function LotCard({
           </PhotoFlight>
         </div>
       )}
+      {image?.kind === 'photo' && (
+        <Badge className="lot-card__lot type-figures">
+          <span>Lot {lot.number}</span>
+        </Badge>
+      )}
       {!image && (
         <p className="lot-card__missing">
           <Icon name="image" className="size-7" />
