@@ -125,6 +125,28 @@ test.describe('with motion', () => {
       .toContain('::view-transition-group(lot-photo-lot-2)');
   });
 
+  test('the row of words moves, stops and shows the focused word', async ({ page }) => {
+    await openHome(page);
+    const row = page.getByRole('navigation', { name: 'Browse by category or material' });
+    const track = row.locator('.browse-words__track');
+    const readShift = () =>
+      track.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).m41);
+    await row.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    const start = await readShift();
+    await expect.poll(readShift).toBeLessThan(start - 10);
+
+    await row.getByRole('button', { name: 'Stop the moving words' }).click();
+    await page.waitForTimeout(100);
+    const stopped = await readShift();
+    await page.waitForTimeout(300);
+    expect(await readShift()).toBe(stopped);
+
+    const last = row.getByRole('link').last();
+    await last.focus();
+    await expect(last).toBeInViewport({ ratio: 0.99 });
+  });
+
   test('what the first screen shows is never hidden', async ({ page }) => {
     await openHome(page);
     const opacities = await page
@@ -140,4 +162,13 @@ test('with reduced motion every card is visible at once', async ({ page }) => {
   await scrollToTheEnd(page, 15);
   const samples = (await readSamples(page)).flat();
   expect(samples.every(({ opacity, shift }) => opacity === 1 && shift === 0)).toBe(true);
+});
+
+test('with reduced motion the words stand still and all are visible', async ({ page }) => {
+  await openHome(page);
+  const row = page.getByRole('navigation', { name: 'Browse by category or material' });
+  expect(await row.evaluate((element) => element.getAnimations({ subtree: true }).length)).toBe(0);
+  await row.scrollIntoViewIfNeeded();
+  await expect(row.getByRole('button')).toHaveCount(0);
+  for (const link of await row.getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 });
 });

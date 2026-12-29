@@ -74,7 +74,7 @@ There is one theme, dark. The components live in `web/src/shared/ui` and `web/sr
 | Kind | On the stage | On the card |
 | --- | --- | --- |
 | `cutout`, a transparent image, with or without a normal map | The object itself, lit from its surface. Without a map the relief comes from the outline, and a fill light keeps the object readable | The object over the lot hue and number |
-| `photo`, any photo with its background | The whole photo as a lit panel with a shadow and a reflection | Shown whole over its own blurred copy, without the number |
+| `photo`, any photo with its background | The whole photo as a lit panel with a shadow and a reflection | Shown whole over its own blurred copy. The photo would hide the large number, so a "Lot 16" label stands in the top left corner |
 
 - Photos are never stretched or cropped. `arrangeLots` gives tall photos tall tiles and wide photos wide tiles, and keeps the order of the lots.
 - Text over a photo sits on a dark gradient strong enough for a white photo. Contrast is at least 4.5, and a test measures it on real pixels.
@@ -108,6 +108,8 @@ Use `revealLot` and `revealCalmly` from `web/src/shared/lib/reveal.ts` as a `ref
 - An element starts when it is 8% of the screen above the lower edge. At the very edge the motion would be over before anyone sees it.
 - The motion plays at any scrolling speed. When the page flies or jumps, elements start from 40% opacity instead of 0, so there are no empty places.
 - Only `opacity` and `transform` change, so the layout does not move.
+
+The home page ends with a slow row of categories and materials, each a link to the catalogue. It stops under the mouse, on focus and with its button. With `prefers-reduced-motion` the words stand still in several lines.
 
 Motion explains a change. With `prefers-reduced-motion` all animations are off, and the stage draws a single frame per change.
 

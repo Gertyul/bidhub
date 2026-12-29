@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Button, ButtonLink } from '@/shared/ui/Button';
 import { paths } from '@/shared/lib/paths';
+import { BrowseWords } from './BrowseWords';
 import { CategoryIndex } from './CategoryIndex';
 import { SceneNotice, SceneSkeleton } from '@/entities/lot/LotScene';
 import { Hero } from './Hero';
@@ -64,6 +65,7 @@ export function HomePage() {
       {data && later.length > 0 && <LaterLots lots={later} total={data.total} />}
       {data && data.total > 0 && <CategoryIndex counts={data.categories} lots={lots} />}
       {!(isPending && !isPaused) && <HowItWorks />}
+      {data && data.total > 0 && <BrowseWords counts={data.categories} lots={lots} />}
     </>
   );
 }

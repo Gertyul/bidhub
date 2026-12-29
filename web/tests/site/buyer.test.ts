@@ -141,6 +141,18 @@ test('the keyboard reaches everything on the way to a lot', async ({ page, brows
   await expect(page.locator('main')).toBeFocused();
 });
 
+test('the words at the end of the home page lead to matching lots', async ({ page }) => {
+  await serve(page, makeLots(4));
+  await page.goto('/');
+  const row = page.getByRole('navigation', { name: 'Browse by category or material' });
+  await expect(row.getByRole('link')).toHaveText([/.+/, /.+/, /.+/, /.+/]);
+  await expect(row.getByRole('link', { name: 'Walnut' })).toHaveAttribute('href', '/lots?search=Walnut');
+  await row.getByRole('link', { name: 'Lighting' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\?category=lighting$/);
+  await count(page, '2 lots');
+});
+
 test('every state of the catalogue explains itself', async ({ page, context }) => {
   let status = 503;
   await serve(page, []);
