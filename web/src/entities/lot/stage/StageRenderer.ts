@@ -1,12 +1,31 @@
 import type { LotImage } from '../lot';
-import { isFinal, lights, mixLight, transitionRate, type Light, type StageLight } from './lights';
-import { fitObject, mixPlacement, placeObject, type Placement, type StageLayout } from './placement';
+import { drawNumber, numberMargin } from './drawNumber';
+import {
+  beforeLampsWarm,
+  isFinal,
+  lights,
+  mixLight,
+  transitionRate,
+  type Light,
+  type StageLight,
+} from './lights';
+import {
+  fitObject,
+  mixPlacement,
+  placeNumberBeside,
+  placeObject,
+  type NumberPicture,
+  type Placement,
+  type StageLayout,
+} from './placement';
 import { fragmentShader, vertexShader } from './shaders';
 
 const maxPixelRatio = 1.5;
 const lowestQuality = 0.55;
 const slowFrameSeconds = 0.024;
 const stillFrameTime = 12_000;
+const warmUpMs = 1800;
+const warmUpRate = 1.7;
 
 const uniformNames = [
   'R',
@@ -32,6 +51,7 @@ const uniformNames = [
   'rx',
   'ptr',
   'panel',
+  'bare',
 ] as const;
 
 type Uniforms = Record<(typeof uniformNames)[number], WebGLUniformLocation | null>;
@@ -41,8 +61,9 @@ type Subject = {
   normal: WebGLTexture;
   number: WebGLTexture;
   aspectRatio: number;
-  numberAspectRatio: number;
+  numberPicture: NumberPicture;
   panel: boolean;
+  bare: boolean;
 };
 
 const loadImage = async (src: string) => {
@@ -51,24 +72,6 @@ const loadImage = async (src: string) => {
   image.src = src;
   await image.decode();
   return image;
-};
-
-const drawNumber = async (label: string) => {
-  const font = "500 22px 'Bodoni Moda'";
-  await document.fonts.load(font);
-  const canvas = document.createElement('canvas');
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('A 2D canvas is not available.');
-  const height = 620;
-  const scale = height / 22;
-  context.font = font;
-  canvas.width = context.measureText(label).width * scale + 80;
-  canvas.height = height * 0.86;
-  context.scale(scale, scale);
-  context.font = font;
-  context.fillStyle = '#fff';
-  context.fillText(label, 40 / scale, 22 * 0.78);
-  return canvas;
 };
 
 const strikeLevel = (seconds: number) => {
@@ -81,7 +84,20 @@ const strikeLevel = (seconds: number) => {
 
 const smoothing = (seconds: number, rate: number) => 1 - Math.exp(-seconds * rate);
 
-export type StageOptions = { layout: StageLayout; still: boolean; onError: () => void };
+export type StageOptions = {
+  layout: StageLayout;
+  still: boolean;
+  quietStart: boolean;
+  onDrawn: () => void;
+  onError: () => void;
+};
+
+const softwareRenderer = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
+const drawsInSoftware = (gl: WebGL2RenderingContext) => {
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  return softwareRenderer.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+};
 
 export class StageRenderer {
   private readonly events = new AbortController();
@@ -104,6 +120,9 @@ export class StageRenderer {
   private flash = 0;
   private pointer = 0;
   private pointerTarget = 0;
+  private shownOnce = false;
+  private changing = false;
+  private warmUntil = 0;
   private strikeStartedAt: number | undefined;
   private frame = 0;
   private lastFrameAt = 0;
@@ -117,7 +136,8 @@ export class StageRenderer {
       alpha: false,
       powerPreference: 'high-performance',
     });
-    return gl ? new StageRenderer(canvas, gl, options) : undefined;
+    if (!gl || (options.quietStart && drawsInSoftware(gl))) return undefined;
+    return new StageRenderer(canvas, gl, options);
   }
 
   private constructor(
@@ -147,31 +167,41 @@ export class StageRenderer {
   async show(image: LotImage, label: string) {
     const id = ++this.loadId;
     this.request = { image, label };
+    this.changing = this.subject !== undefined;
     try {
       const [color, normal, number] = await Promise.all([
         loadImage(image.src),
-        image.kind === 'cutout' ? loadImage(image.normalSrc) : undefined,
+        image.kind === 'cutout' && image.normalSrc ? loadImage(image.normalSrc) : undefined,
         drawNumber(label),
       ]);
       if (id !== this.loadId || this.disposed || this.lost) return;
+      this.changing = false;
       this.releaseSubject();
       this.subject = {
         color: this.createTexture(color, true),
         normal: normal ? this.createTexture(normal, false) : this.createFlatNormal(),
         number: this.createTexture(number, true),
         aspectRatio: color.naturalWidth / color.naturalHeight,
-        numberAspectRatio: number.width / number.height,
+        numberPicture: {
+          digits: label.length,
+          widthRatio: number.width / number.height,
+          marginRatio: numberMargin / number.height,
+        },
         panel: image.kind === 'photo',
+        bare: !normal,
       };
       this.bindSubject(this.subject);
       this.placement = this.targetPlacement;
       if (this.options.still) {
         this.drawStill();
       } else {
-        this.light = lights.off;
-        this.strikeStartedAt = performance.now();
+        const quiet = this.options.quietStart && !this.shownOnce;
+        this.light = quiet ? beforeLampsWarm(lights[this.lightName]) : lights.off;
+        this.warmUntil = quiet ? performance.now() + warmUpMs : 0;
+        this.strikeStartedAt = quiet ? undefined : performance.now();
         this.updateLoop();
       }
+      this.shownOnce = true;
     } catch {
       if (id === this.loadId && !this.disposed) this.options.onError();
     }
@@ -236,11 +266,9 @@ export class StageRenderer {
     const elapsed = Math.max(0, (now - this.lastFrameAt) / 1000);
     const seconds = Math.min(0.05, elapsed);
     this.lastFrameAt = now;
-    this.light = mixLight(
-      this.light,
-      lights[this.lightName],
-      smoothing(seconds, transitionRate(this.lightName)),
-    );
+    const target = this.changing ? 'off' : this.lightName;
+    const rate = now < this.warmUntil ? warmUpRate : transitionRate(target);
+    this.light = mixLight(this.light, lights[target], smoothing(seconds, rate));
     if (this.placement && this.targetPlacement) {
       this.placement = mixPlacement(this.placement, this.targetPlacement, smoothing(seconds, 3.4));
     }
@@ -297,13 +325,16 @@ export class StageRenderer {
     gl.uniform1f(u.T, (now / 1000) % 1000);
     gl.uniform1f(u.D, this.pixelRatio);
     gl.uniform4f(u.O, placement.x, placement.y, width, height);
-    gl.uniform4f(
-      u.NR,
-      placement.numberX,
-      placement.numberY,
-      placement.numberHeight * subject.numberAspectRatio,
-      placement.numberHeight,
-    );
+    const number =
+      this.options.layout === 'hero'
+        ? placeNumberBeside(placement, width, subject.numberPicture)
+        : {
+            x: placement.numberX,
+            y: placement.numberY,
+            width: placement.numberHeight * subject.numberPicture.widthRatio,
+            height: placement.numberHeight,
+          };
+    gl.uniform4f(u.NR, number.x, number.y, number.width, number.height);
     gl.uniform3fv(u.kc, light.keyColor);
     gl.uniform3fv(u.rc, light.rimColor);
     gl.uniform3fv(u.wc, light.wallColor);
@@ -318,9 +349,12 @@ export class StageRenderer {
     gl.uniform1f(u.kx, light.keyX);
     gl.uniform1f(u.rx, light.rimX);
     gl.uniform1f(u.panel, subject.panel ? 1 : 0);
+    gl.uniform1f(u.bare, subject.bare ? 1 : 0);
     gl.uniform2f(u.ptr, this.pointer, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (this.canvas.dataset.drawn) return;
     this.canvas.dataset.drawn = 'true';
+    this.options.onDrawn();
   }
 
   private readStrike(now: number) {

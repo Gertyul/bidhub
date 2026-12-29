@@ -15,7 +15,8 @@ internal sealed class LotService(
     public async Task<OwnLot> CreateAsync(
         Guid sellerId,
         CreateLotRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? demoKey = null)
     {
         var now = timeProvider.GetUtcNow();
         var content = ToContent(request);
@@ -28,7 +29,7 @@ internal sealed class LotService(
             Submission = 0,
             Title = content.Title,
             Description = content.Description,
-            SearchText = SearchText.From(content.Title, content.Description),
+            SearchText = SearchText.From(content.Title, content.Description, content.Attributes),
             Category = content.Category,
             Attributes = content.Attributes,
             StartPriceCents = content.StartPriceCents,
@@ -36,6 +37,7 @@ internal sealed class LotService(
             EndsAt = content.EndsAt,
             CreatedAt = now,
             UpdatedAt = now,
+            DemoKey = demoKey,
         };
         await lots.AddAsync(lot, cancellationToken);
 

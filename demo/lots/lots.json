@@ -1,0 +1,337 @@
+[
+  {
+    "key": "microscope",
+    "title": "Gilt bronze microscope",
+    "description": "A compound microscope with ornate gilt bronze mounts, made in France in the middle of the 18th century. Two lenses let its owner focus closely on a specimen.",
+    "category": "instruments",
+    "attributes": {
+      "type": "Scientific",
+      "maker": "Unknown, France",
+      "year": 1755,
+      "working": false
+    },
+    "startPriceCents": 1000000,
+    "startsInHours": 5,
+    "durationHours": 72,
+    "photo": "microscope.webp",
+    "normalMap": "microscope-normal.webp"
+  },
+  {
+    "key": "globe-table",
+    "title": "Globe work table",
+    "description": "A Viennese sewing table in the shape of a globe. The upper half rolls back to reveal hidden compartments for tools and thread.",
+    "category": "furniture",
+    "attributes": {
+      "type": "Table",
+      "material": "Burl walnut veneer, mahogany, ebony",
+      "year": 1812,
+      "widthCm": 46
+    },
+    "startPriceCents": 4850000,
+    "startsInHours": 9,
+    "durationHours": 96,
+    "photo": "globe-table.webp",
+    "normalMap": "globe-table-normal.webp"
+  },
+  {
+    "key": "leaf-lamp",
+    "title": "Autumn leaf lamp",
+    "description": "A globe shade of leaded glass leaves on a slender bronze stem, made by Tiffany Studios in New York.",
+    "category": "lighting",
+    "attributes": {
+      "type": "Table lamp",
+      "material": "Leaded glass, bronze",
+      "year": 1907,
+      "lights": 1,
+      "electrified": true
+    },
+    "startPriceCents": 8600000,
+    "startsInHours": 14,
+    "durationHours": 72,
+    "photo": "leaf-lamp.webp",
+    "normalMap": "leaf-lamp-normal.webp"
+  },
+  {
+    "key": "teapot",
+    "title": "Cloisonné teapot",
+    "description": "A covered teapot by Feodor Rückert for the House of Fabergé. Metal lines soldered to the silver gilt body hold the enamel colors apart.",
+    "category": "jewels-and-objects",
+    "attributes": {
+      "metal": "Gilt",
+      "stone": "Cloisonné enamel"
+    },
+    "startPriceCents": 950000,
+    "startsInHours": 20,
+    "durationHours": 72,
+    "photo": "teapot.webp",
+    "normalMap": "teapot-normal.webp"
+  },
+  {
+    "key": "helmet",
+    "title": "Jousting helmet",
+    "description": "A steel helmet from Saxony made for the joust. The breath holes are on the right side only, the side farthest from an opponent’s lance.",
+    "category": "arms-and-armour",
+    "attributes": {
+      "type": "Helmet",
+      "material": "Steel",
+      "origin": "Saxony, Germany",
+      "year": 1570
+    },
+    "startPriceCents": 3100000,
+    "startsInHours": 27,
+    "durationHours": 120,
+    "photo": "helmet.webp",
+    "normalMap": "helmet-normal.webp"
+  },
+  {
+    "key": "amphora",
+    "title": "Celadon amphora vase",
+    "description": "A porcelain vase with two dragon handles under an even pale green glaze. It carries the Yongzheng mark.",
+    "category": "ceramics",
+    "attributes": {
+      "type": "Vase",
+      "origin": "Jingdezhen, China",
+      "year": 1729,
+      "heightCm": 52
+    },
+    "startPriceCents": 7000000,
+    "startsInHours": 34,
+    "durationHours": 96,
+    "photo": "amphora.webp",
+    "normalMap": "amphora-normal.webp"
+  },
+  {
+    "key": "armchair",
+    "title": "Tiffany armchair",
+    "description": "A low armchair with brass and wood inlays by Louis Comfort Tiffany, believed to be from the group shown at the 1893 world’s fair in Chicago.",
+    "category": "furniture",
+    "attributes": {
+      "type": "Chair",
+      "material": "Primavera, brass and wood inlays",
+      "year": 1892,
+      "widthCm": 63
+    },
+    "startPriceCents": 1400000,
+    "startsInHours": 46,
+    "durationHours": 72,
+    "photo": "armchair.webp"
+  },
+  {
+    "key": "portico-clock",
+    "title": "Portico mantel clock",
+    "description": "A Paris mantel clock in marble and gilt bronze. Athena stands on the left with her helmet and shield.",
+    "category": "clocks-and-watches",
+    "attributes": {
+      "type": "Mantel clock",
+      "movement": "Mechanical",
+      "maker": "Unknown, Paris",
+      "year": 1785,
+      "working": false
+    },
+    "startPriceCents": 1800000,
+    "startsInHours": 58,
+    "durationHours": 96,
+    "photo": "portico-clock.webp",
+    "normalMap": "portico-clock-normal.webp"
+  },
+  {
+    "key": "candelabrum",
+    "title": "Parrot candelabrum",
+    "description": "A gilt bronze tree with birds and cherubs, by Jean Joseph de Saint-Germain. The chasing imitates bark, feathers and skin.",
+    "category": "lighting",
+    "attributes": {
+      "type": "Candelabrum",
+      "material": "Gilt bronze",
+      "year": 1750,
+      "lights": 3,
+      "electrified": false
+    },
+    "startPriceCents": 5200000,
+    "startsInHours": 76,
+    "durationHours": 120,
+    "photo": "candelabrum.webp",
+    "normalMap": "candelabrum-normal.webp"
+  },
+  {
+    "key": "pulpit-vase",
+    "title": "Jack-in-the-pulpit vase",
+    "description": "Blown glass with a golden iridescence, by the Quezal company of Queens, New York, founded by former Tiffany craftsmen.",
+    "category": "glass",
+    "attributes": {
+      "technique": "Blown",
+      "maker": "Quezal Art Glass and Decorating Company",
+      "year": 1910,
+      "heightCm": 30
+    },
+    "startPriceCents": 2300000,
+    "startsInHours": 98,
+    "durationHours": 72,
+    "photo": "pulpit-vase.webp",
+    "normalMap": "pulpit-vase-normal.webp"
+  },
+  {
+    "key": "tower-clock",
+    "title": "Kremlin tower clock",
+    "description": "A table clock in pink rhodonite and silver by the House of Fabergé, made for the 300th anniversary of the Romanov dynasty.",
+    "category": "clocks-and-watches",
+    "attributes": {
+      "type": "Mantel clock",
+      "movement": "Mechanical",
+      "maker": "House of Fabergé",
+      "year": 1913,
+      "working": false
+    },
+    "startPriceCents": 12000000,
+    "startsInHours": 121,
+    "durationHours": 168,
+    "photo": "tower-clock.webp",
+    "normalMap": "tower-clock-normal.webp"
+  },
+  {
+    "key": "guitar",
+    "title": "London guitar",
+    "description": "A small guitar in varnished wood, made in London in the late 1700s.",
+    "category": "instruments",
+    "attributes": {
+      "type": "String",
+      "maker": "Unknown, London",
+      "year": 1790,
+      "working": false
+    },
+    "startPriceCents": 48000,
+    "startsInHours": 143,
+    "durationHours": 48,
+    "photo": "guitar.webp",
+    "normalMap": "guitar-normal.webp"
+  },
+  {
+    "key": "feather-vase",
+    "title": "Favrile glass vase",
+    "description": "A vase only ten centimeters tall in the signature Favrile glass of Louis Comfort Tiffany.",
+    "category": "glass",
+    "attributes": {
+      "technique": "Blown",
+      "maker": "Tiffany Studios",
+      "year": 1907,
+      "heightCm": 10
+    },
+    "startPriceCents": 1650000,
+    "startsInHours": 170,
+    "durationHours": 96,
+    "photo": "feather-vase.webp",
+    "normalMap": "feather-vase-normal.webp"
+  },
+  {
+    "key": "pearl-watch",
+    "title": "Pearl watch",
+    "description": "A gold watch set with pearls, diamonds and enamel, made in England in 1813.",
+    "category": "clocks-and-watches",
+    "attributes": {
+      "type": "Pocket watch",
+      "movement": "Mechanical",
+      "maker": "Just and Son",
+      "year": 1813,
+      "working": false
+    },
+    "startPriceCents": 2750000,
+    "startsInHours": 193,
+    "durationHours": 72,
+    "photo": "pearl-watch.webp",
+    "normalMap": "pearl-watch-normal.webp"
+  },
+  {
+    "key": "pheasant-vase",
+    "title": "Golden pheasant vase",
+    "description": "A porcelain vase painted in colored enamels, with shading that shows European influence at the Qing court.",
+    "category": "ceramics",
+    "attributes": {
+      "type": "Vase",
+      "origin": "Jingdezhen, China",
+      "year": 1765,
+      "heightCm": 19
+    },
+    "startPriceCents": 9500000,
+    "startsInHours": 216,
+    "durationHours": 120,
+    "photo": "pheasant-vase.webp",
+    "normalMap": "pheasant-vase-normal.webp"
+  },
+  {
+    "key": "side-chair",
+    "title": "Art Nouveau side chair",
+    "description": "A mahogany chair from Paris. The crossed back runs as one carved line from the legs to the top rail.",
+    "category": "furniture",
+    "attributes": {
+      "type": "Chair",
+      "material": "Mahogany",
+      "year": 1900,
+      "widthCm": 46
+    },
+    "startPriceCents": 500000,
+    "startsInHours": 241,
+    "durationHours": 72,
+    "photo": "side-chair.webp"
+  },
+  {
+    "key": "easter-egg",
+    "title": "Lapis lazuli Easter egg",
+    "description": "A gold and lapis lazuli egg by the House of Fabergé, under six centimeters tall. An imperial crown is hidden inside.",
+    "category": "jewels-and-objects",
+    "attributes": {
+      "metal": "Gold",
+      "stone": "Lapis lazuli"
+    },
+    "startPriceCents": 6400000,
+    "startsInHours": 263,
+    "durationHours": 168,
+    "photo": "easter-egg.webp",
+    "normalMap": "easter-egg-normal.webp"
+  },
+  {
+    "key": "lute",
+    "title": "Venetian lute",
+    "description": "A lute from Venice with bone and mother of pearl inlay.",
+    "category": "instruments",
+    "attributes": {
+      "type": "String",
+      "maker": "Unknown, Venice",
+      "year": 1550,
+      "working": false
+    },
+    "startPriceCents": 3800000,
+    "startsInHours": 290,
+    "durationHours": 96,
+    "photo": "lute.webp",
+    "normalMap": "lute-normal.webp"
+  },
+  {
+    "key": "lyre-guitar",
+    "title": "Lyre guitar",
+    "description": "An Italian guitar whose two curved arms follow the shape of an ancient lyre.",
+    "category": "instruments",
+    "attributes": {
+      "type": "String",
+      "maker": "Unknown, Italy",
+      "year": 1690,
+      "working": false
+    },
+    "startPriceCents": 780000,
+    "startsInHours": 312,
+    "durationHours": 72,
+    "photo": "lyre-guitar.webp"
+  },
+  {
+    "key": "ewer",
+    "title": "Inlaid brass ewer",
+    "description": "A ewer inlaid with silver, dated 1223 and signed by Ahmad al-Dhaki of Mosul. Its inscription wishes the owner good fortune.",
+    "category": "jewels-and-objects",
+    "attributes": {
+      "metal": "None"
+    },
+    "startPriceCents": 1100000,
+    "startsInHours": 334,
+    "durationHours": 120,
+    "photo": "ewer.webp",
+    "normalMap": "ewer-normal.webp"
+  }
+]

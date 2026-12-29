@@ -66,13 +66,14 @@ internal sealed class ModerationService(
             return CatalogError.StartTimePassed;
         }
 
-        var decision = CreateDecision(lot, moderatorId, outcome, reason, now);
+        int? number = outcome == DecisionOutcome.Approved ? await db.TakeLotNumberAsync(cancellationToken) : null;
+        var decision = CreateDecision(lot, number, moderatorId, outcome, reason, now);
         db.Decisions.Add(decision);
         db.AuditLog.Add(CreateAuditEntry(decision));
 
         if (outcome == DecisionOutcome.Approved)
         {
-            db.Outbox.Add(CreateMessage(decision, lot.Title));
+            db.Outbox.Add(CreateMessage(decision, number!.Value, lot.Title));
         }
 
         try
@@ -96,12 +97,12 @@ internal sealed class ModerationService(
         Action = decision.Outcome == DecisionOutcome.Approved ? "lot.approved" : "lot.returned",
         SubjectId = decision.LotId,
         Details = JsonSerializer.Serialize(
-            new { decision.Submission, decision.Reason },
+            new { decision.Submission, decision.LotNumber, decision.Reason },
             JsonSerializerOptions.Web),
         OccurredAt = decision.DecidedAt,
     };
 
-    private static OutboxMessage CreateMessage(ModerationDecision decision, string title) => new()
+    private static OutboxMessage CreateMessage(ModerationDecision decision, int lotNumber, string title) => new()
     {
         Id = decision.Id,
         Type = nameof(LotApproved),
@@ -109,6 +110,7 @@ internal sealed class ModerationService(
             new LotApproved(
                 decision.Id,
                 decision.LotId,
+                lotNumber,
                 decision.SellerId,
                 title,
                 decision.StartPriceCents,
@@ -128,6 +130,7 @@ internal sealed class ModerationService(
 
     private ModerationDecision CreateDecision(
         Lot lot,
+        int? number,
         Guid moderatorId,
         DecisionOutcome outcome,
         string? reason,
@@ -136,6 +139,7 @@ internal sealed class ModerationService(
             Id = Guid.CreateVersion7(now),
             LotId = lot.Id,
             Submission = lot.Submission,
+            LotNumber = number,
             SellerId = lot.SellerId,
             ModeratorId = moderatorId,
             Outcome = outcome,

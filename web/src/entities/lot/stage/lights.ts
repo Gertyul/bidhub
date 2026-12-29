@@ -128,7 +128,17 @@ export const lights: Record<StageLight, Light> = {
 
 export const isFinal = (light: StageLight) => light === 'final' || light === 'finalOutbid';
 
-export const transitionRate = (light: StageLight) => (light === 'outbid' || isFinal(light) ? 5 : 3);
+export const transitionRate = (light: StageLight) => {
+  if (light === 'off') return 9;
+  return light === 'outbid' || isFinal(light) ? 5 : 3;
+};
+
+export const beforeLampsWarm = (light: Light): Light => ({
+  ...light,
+  wall: 0.12,
+  beam: 0,
+  number: 0.2,
+});
 
 const mix = (from: number, to: number, amount: number) => from + (to - from) * amount;
 

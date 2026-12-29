@@ -37,6 +37,12 @@
     display: block;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .price__drum {
+      transition: transform 0.9s cubic-bezier(0.22, 0.8, 0.15, 1);
+    }
+  }
+
   .price__face {
     height: 1em;
     text-align: center;

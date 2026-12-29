@@ -1,5 +1,7 @@
-import { useState, type CSSProperties, type PointerEvent } from 'react';
+import { useState, type CSSProperties, type PointerEvent, type Ref } from 'react';
+import { Link } from 'react-router';
 import { cx } from '@/shared/lib/cx';
+import { useSettled } from '@/shared/lib/useSettled';
 import { formatMoney } from '@/shared/lib/money';
 import { Badge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
@@ -8,6 +10,7 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { Countdown } from './Countdown';
 import type { LotStatus, LotSummary } from './lot';
 import './LotCard.css';
+import { PhotoFlight } from './PhotoFlight';
 import { Price } from './Price';
 
 export type LotCardSize = 'standard' | 'tall' | 'wide' | 'xl';
@@ -18,6 +21,10 @@ export type LotCardProps = {
   saved?: boolean;
   reminded?: boolean;
   serverOffsetMs?: number;
+  href?: string;
+  photoLoading?: 'normal' | 'first' | 'deferred';
+  ref?: Ref<HTMLElement>;
+  className?: string | undefined;
   onOpen?: () => void;
   onSavedChange?: (saved: boolean) => void;
   onRemindedChange?: (reminded: boolean) => void;
@@ -35,7 +42,7 @@ function StatusBadge({ status }: { status: LotStatus }) {
 
 const shortThousands = (cents: number) => `${(cents / 100_000).toLocaleString('en-US')}k`;
 
-const estimateLabel = ({ low, high }: LotSummary['estimateCents']) =>
+const estimateLabel = ({ low, high }: NonNullable<LotSummary['estimateCents']>) =>
   low % 100_000 === 0 && high % 100_000 === 0
     ? `Estimate $${shortThousands(low).slice(0, -1)}–${shortThousands(high)}`
     : `Estimate ${formatMoney(low)}–${formatMoney(high)}`;
@@ -54,37 +61,48 @@ export function LotCard({
   saved = false,
   reminded = false,
   serverOffsetMs = 0,
+  href,
+  photoLoading = 'normal',
+  ref,
+  className,
   onOpen,
   onSavedChange,
   onRemindedChange,
 }: LotCardProps) {
+  const settled = useSettled();
   const [brokenSrc, setBrokenSrc] = useState<string>();
   const { status } = lot;
   const image = lot.image?.smallSrc === brokenSrc ? null : lot.image;
-  const picture = image && (
-    <img
-      src={image.smallSrc}
-      alt=""
-      decoding="async"
-      className={image.kind === 'photo' ? 'lot-card__photo' : undefined}
-      onError={() => setBrokenSrc(image.smallSrc)}
-    />
-  );
+  const photoSrc = photoLoading === 'deferred' && !settled ? undefined : image?.smallSrc;
 
   return (
     <article
-      className={cx('lot-card', `lot-card--${size}`)}
+      ref={ref}
+      className={cx('lot-card', `lot-card--${size}`, className)}
       data-image={image?.kind ?? 'none'}
       data-phase={status.phase}
       style={{ '--hue': lot.hue } as CSSProperties}
       onPointerMove={followPointer}
     >
-      {image?.kind !== 'photo' && (
-        <span aria-hidden="true" className="lot-card__number type-display">
-          {lot.number}
-        </span>
+      <span aria-hidden="true" className="lot-card__number type-display">
+        {lot.number}
+      </span>
+      {image?.kind === 'photo' && (
+        <img src={photoSrc} alt="" aria-hidden="true" decoding="async" className="lot-card__backdrop" />
       )}
-      {image?.kind === 'cutout' ? <div className="lot-card__object">{picture}</div> : picture}
+      {image && (
+        <div className="lot-card__object" data-reveal-object={image.kind}>
+          <PhotoFlight lotId={href && lot.id}>
+            <img
+              fetchPriority={photoLoading === 'first' ? 'high' : 'auto'}
+              src={photoSrc}
+              alt=""
+              decoding="async"
+              onError={() => setBrokenSrc(image.smallSrc)}
+            />
+          </PhotoFlight>
+        </div>
+      )}
       {!image && (
         <p className="lot-card__missing">
           <Icon name="image" className="size-7" />
@@ -93,31 +111,44 @@ export function LotCard({
       )}
       <div className="lot-card__top">
         <StatusBadge status={status} />
-        <button
-          type="button"
-          className="lot-card__save"
-          aria-pressed={saved}
-          aria-label={`Save lot ${lot.number}`}
-          onClick={() => onSavedChange?.(!saved)}
-        >
-          <Icon name="bookmark" />
-        </button>
+        {onSavedChange && (
+          <button
+            type="button"
+            className="lot-card__save"
+            aria-pressed={saved}
+            aria-label={`Save lot ${lot.number}`}
+            onClick={() => onSavedChange(!saved)}
+          >
+            <Icon name="bookmark" />
+          </button>
+        )}
       </div>
       <div className="lot-card__info">
         <h3 className="lot-card__title type-display">
-          <button type="button" onClick={onOpen}>
-            {lot.title}
-          </button>
+          {href ? (
+            <Link to={href}>{lot.title}</Link>
+          ) : (
+            <button type="button" onClick={onOpen}>
+              {lot.title}
+            </button>
+          )}
         </h3>
         <div className="lot-card__line type-figures">
-          <Price cents={lot.priceCents} className="lot-card__price" />
+          <span className="lot-card__price">
+            {status.phase === 'upcoming' && <span className="lot-card__from">From </span>}
+            <Price cents={lot.priceCents} />
+          </span>
           {status.phase === 'live' && <Countdown endsAt={status.endsAt} serverOffsetMs={serverOffsetMs} />}
           {status.phase === 'upcoming' && <span>{status.startsLabel}</span>}
-          {status.phase === 'sold' && <span>{lot.bidCount} bids</span>}
+          {status.phase === 'sold' && <span>{lot.bidCount ?? 0} bids</span>}
         </div>
         <p className="lot-card__description">{lot.description}</p>
         <div className="lot-card__more type-figures">
-          <span>{status.phase === 'sold' ? status.soldLabel : estimateLabel(lot.estimateCents)}</span>
+          {status.phase === 'sold' ? (
+            <span>{status.soldLabel}</span>
+          ) : (
+            lot.estimateCents && <span>{estimateLabel(lot.estimateCents)}</span>
+          )}
           {status.phase === 'live' && (
             <Button
               variant="bid"
@@ -128,8 +159,8 @@ export function LotCard({
               Enter
             </Button>
           )}
-          {status.phase === 'upcoming' && (
-            <Button size="small" aria-pressed={reminded} onClick={() => onRemindedChange?.(!reminded)}>
+          {status.phase === 'upcoming' && onRemindedChange && (
+            <Button size="small" aria-pressed={reminded} onClick={() => onRemindedChange(!reminded)}>
               {reminded ? 'Reminder set' : 'Remind me'}
             </Button>
           )}

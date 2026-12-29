@@ -42,6 +42,19 @@ export const PatternedPhoto: Story = {
   tags: screenshot,
   args: { image: quilt.image, lotNumber: 81, light: 'final' },
 };
+
+const withoutNormalMap: LotImage | null = globeTable.image && {
+  ...globeTable.image,
+  kind: 'cutout',
+  normalSrc: null,
+};
+
+export const WithoutNormalMap: Story = { tags: screenshot, args: { image: withoutNormalMap } };
+export const WithoutNormalMapOutbid: Story = {
+  tags: screenshot,
+  args: { image: withoutNormalMap, light: 'outbid' },
+};
+
 export const NoPhoto: Story = { tags: screenshot, args: { image: null } };
 
 export const WithoutWebGl: Story = {

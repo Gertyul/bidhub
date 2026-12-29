@@ -9,6 +9,8 @@ internal sealed class CatalogModuleOptions
 
     public string MongoDatabase { get; init; } = "bidhub";
 
+    public string DemoLotsPath { get; init; } = string.Empty;
+
     public CatalogRateLimits RateLimits { get; init; } = new();
 
     public DecisionDeliveryOptions DecisionDelivery { get; init; } = new();

@@ -6,6 +6,8 @@ internal sealed class PublicLot
 {
     public required Guid Id { get; init; }
 
+    public required int Number { get; init; }
+
     public required string Title { get; init; }
 
     public string? Description { get; init; }

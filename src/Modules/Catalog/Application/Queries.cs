@@ -10,6 +10,7 @@ namespace BidHub.Catalog.Application;
 internal enum LotSort
 {
     EndingSoon,
+    StartingSoon,
     Newest,
     PriceAsc,
     PriceDesc,

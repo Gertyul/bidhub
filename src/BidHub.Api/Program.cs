@@ -2,6 +2,7 @@ using BidHub.Api;
 using BidHub.Api.Protection;
 using BidHub.Catalog;
 using BidHub.Identity;
+using BidHub.Identity.Domain;
 using BidHub.Persistence;
 using BidHub.Web;
 using BidHub.Web.RateLimiting;
@@ -17,6 +18,7 @@ builder.AddRedis(failureStatus: HealthStatus.Degraded);
 builder.AddApiProtection();
 builder.AddIdentityModule();
 builder.AddCatalogModule();
+builder.Services.AddOpenApi(options => options.AddSchemaTransformer(OpenApiSchemas.SimplifyAsync));
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemCodes.AddDefaultCode);
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 
@@ -26,6 +28,14 @@ if (args is ["migrate"])
 {
     await app.Services.MigrateIdentityAsync();
     await app.Services.MigrateCatalogAsync();
+
+    if (app.Environment.IsDevelopment()
+        && await app.Services.FindDemoAccountAsync(Role.Seller) is { } sellerId
+        && await app.Services.FindDemoAccountAsync(Role.Moderator) is { } moderatorId)
+    {
+        await app.Services.SeedDemoLotsAsync(sellerId, moderatorId);
+    }
+
     return;
 }
 

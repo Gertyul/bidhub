@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { cx } from '@/shared/lib/cx';
-import { useReducedMotion } from '@/shared/lib/useReducedMotion';
+import { useIdle } from '@/shared/lib/useIdle';
 import { Icon } from '@/shared/ui/Icon';
 import type { LotImage } from './lot';
 import './LotStage.css';
+import { compactStage } from './photoSources';
+import { PhotoFlight } from './PhotoFlight';
 import type { StageLight } from './stage/lights';
+import type { StageCanvasProps } from './stage/StageCanvas';
 import type { StageLayout } from './stage/placement';
-import { StageRenderer } from './stage/StageRenderer';
 
-const ownBidFlash = 0.9;
-const rivalBidFlash = 0.45;
+const fadeMs = 700;
 
 export type StageBid = { id: string | number; own: boolean };
 
@@ -19,54 +20,25 @@ export type LotStageProps = {
   light?: StageLight;
   layout?: StageLayout;
   lastBid?: StageBid;
+  photoFirst?: boolean;
+  preview?: boolean;
+  lotId?: string | undefined;
   children?: ReactNode;
   className?: string;
 };
 
-type StageCanvasProps = Required<Pick<LotStageProps, 'lotNumber' | 'light' | 'layout'>> & {
-  image: LotImage;
-  lastBid: StageBid | undefined;
-  onUnavailable: () => void;
-};
-
-function StageCanvas({ image, lotNumber, light, layout, lastBid, onUnavailable }: StageCanvasProps) {
-  const host = useRef<HTMLDivElement>(null);
-  const renderer = useRef<StageRenderer>(undefined);
-  const still = useReducedMotion();
-  const shownBid = useRef(lastBid?.id);
-
-  useEffect(() => {
-    if (!host.current) return;
-    const canvas = document.createElement('canvas');
-    canvas.setAttribute('role', 'img');
-    host.current.append(canvas);
-    const stage = StageRenderer.create(canvas, { layout, still, onError: onUnavailable });
-    renderer.current = stage;
-    if (!stage) onUnavailable();
-    return () => {
-      renderer.current = undefined;
-      stage?.dispose();
-      canvas.remove();
-    };
-  }, [layout, still, onUnavailable]);
-
-  useEffect(() => {
-    host.current?.querySelector('canvas')?.setAttribute('aria-label', image.alt);
-    void renderer.current?.show(image, String(lotNumber));
-  }, [image, lotNumber, layout, still]);
-
-  useEffect(() => {
-    renderer.current?.setLight(light);
-  }, [light, layout, still]);
-
-  useEffect(() => {
-    if (!lastBid || lastBid.id === shownBid.current) return;
-    shownBid.current = lastBid.id;
-    renderer.current?.pulse(lastBid.own ? ownBidFlash : rivalBidFlash);
-  }, [lastBid]);
-
-  return <div ref={host} className="lot-stage__canvas" />;
+function MissingCanvas({ onUnavailable }: { onUnavailable: () => void }) {
+  useEffect(onUnavailable, [onUnavailable]);
+  return null;
 }
+
+const StageCanvas = lazy<ComponentType<StageCanvasProps>>(() =>
+  import('./stage/StageCanvas').catch(() => ({ default: MissingCanvas })),
+);
+
+const FlatNumber = lazy<ComponentType<{ lotNumber: number; ratio: number }>>(() =>
+  import('./stage/FlatNumber').catch(() => ({ default: () => null })),
+);
 
 export function LotStage({
   image,
@@ -74,36 +46,73 @@ export function LotStage({
   light = 'idle',
   layout = 'room',
   lastBid,
+  photoFirst = false,
+  preview = false,
+  lotId,
   children,
   className,
 }: LotStageProps) {
+  const idle = useIdle();
+  const [drawn, setDrawn] = useState(false);
+  const [covered, setCovered] = useState(false);
+  const [showDrawn] = useState(() => () => setDrawn(true));
   const [unavailable, setUnavailable] = useState(false);
   const [brokenSrc, setBrokenSrc] = useState<string>();
   const [showUnavailable] = useState(() => () => setUnavailable(true));
   const shown = image && image.smallSrc !== brokenSrc ? image : null;
   const flat = unavailable || !shown;
+  const showsPhoto = shown && (unavailable || (photoFirst && !covered));
+  const showsCanvas = shown && !unavailable && (!photoFirst || idle);
+
+  useEffect(() => {
+    if (!drawn) return;
+    const timer = setTimeout(() => setCovered(true), fadeMs);
+    return () => clearTimeout(timer);
+  }, [drawn]);
 
   return (
     <div
       className={cx('lot-stage', className)}
       data-layout={layout}
       data-light={light}
-      data-flat={flat || undefined}
+      data-flat={flat || (photoFirst && !covered) || undefined}
+      data-drawn={drawn || undefined}
     >
-      {shown && !unavailable && (
-        <StageCanvas
-          image={shown}
-          lotNumber={lotNumber}
-          light={light}
-          layout={layout}
-          lastBid={lastBid}
-          onUnavailable={showUnavailable}
-        />
+      {shown && unavailable && layout === 'hero' && (
+        <Suspense>
+          <FlatNumber lotNumber={lotNumber} ratio={shown.ratio ?? 1} />
+        </Suspense>
       )}
-      {shown && unavailable && (
+      {showsPhoto && (
         <div className="lot-stage__flat">
-          <img src={shown.smallSrc} alt={shown.alt} onError={() => setBrokenSrc(shown.smallSrc)} />
+          <picture className="contents">
+            {photoFirst && <source media={compactStage} srcSet={shown.smallSrc} />}
+            <PhotoFlight lotId={lotId}>
+              <img
+                src={photoFirst ? shown.src : shown.smallSrc}
+                alt={showsCanvas ? '' : shown.alt}
+                crossOrigin="anonymous"
+                style={preview ? { backgroundImage: `url("${shown.smallSrc}")` } : undefined}
+                fetchPriority={photoFirst ? 'high' : 'auto'}
+                onError={() => setBrokenSrc(shown.smallSrc)}
+              />
+            </PhotoFlight>
+          </picture>
         </div>
+      )}
+      {showsCanvas && (
+        <Suspense>
+          <StageCanvas
+            image={shown}
+            lotNumber={lotNumber}
+            light={light}
+            layout={layout}
+            lastBid={lastBid}
+            photoFirst={photoFirst}
+            onDrawn={showDrawn}
+            onUnavailable={showUnavailable}
+          />
+        </Suspense>
       )}
       {!shown && (
         <p className="lot-stage__missing">

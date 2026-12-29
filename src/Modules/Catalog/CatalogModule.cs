@@ -25,6 +25,7 @@ public static class CatalogModule
         services.AddSingleton<PhotoService>();
         services.AddSingleton<LotService>();
         services.AddScoped<ModerationService>();
+        services.AddScoped<DemoLotSeeder>();
 
         services.AddSingleton<IValidator<CreateLotRequest>, CreateLotRequestValidator>();
         services.AddSingleton<IValidator<UpdateLotRequest>, UpdateLotRequestValidator>();
@@ -64,6 +65,21 @@ public static class CatalogModule
         await scope.ServiceProvider.GetRequiredService<CatalogDbContext>().Database.MigrateAsync(cancellationToken);
         await scope.ServiceProvider.GetRequiredService<LotCollection>().CreateIndexesAsync(cancellationToken);
         await scope.ServiceProvider.GetRequiredService<PhotoFileStore>().CreateIndexesAsync(cancellationToken);
+
+        while (await scope.ServiceProvider.GetRequiredService<DecisionDelivery>().DeliverNextAsync(cancellationToken))
+        {
+        }
+    }
+
+    public static async Task SeedDemoLotsAsync(
+        this IServiceProvider services,
+        Guid sellerId,
+        Guid moderatorId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var scope = services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<DemoLotSeeder>()
+            .SeedAsync(sellerId, moderatorId, cancellationToken);
     }
 
     private static void AddStores(IServiceCollection services)

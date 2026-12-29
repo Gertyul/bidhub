@@ -35,6 +35,7 @@ internal sealed class LotCollection
         (string Name, IndexKeysDefinition<Lot> Keys)[] sorts =
         [
             ("ends_at", keys.Ascending(lot => lot.EndsAt).Ascending(lot => lot.Id)),
+            ("starts_at", keys.Ascending(lot => lot.StartsAt).Ascending(lot => lot.Id)),
             ("scheduled_at", keys.Descending(lot => lot.ScheduledAt).Descending(lot => lot.Id)),
             ("start_price", keys.Ascending(lot => lot.StartPriceCents).Ascending(lot => lot.Id)),
         ];
@@ -45,6 +46,7 @@ internal sealed class LotCollection
             .. sorts.Select(sort => Index($"status_category_{sort.Name}", keys.Combine(category, sort.Keys))),
             Index("status_submitted_at", keys.Combine(status, keys.Ascending(lot => lot.SubmittedAt).Ascending(lot => lot.Id))),
             Index("seller_updated_at", keys.Ascending(lot => lot.SellerId).Descending(lot => lot.UpdatedAt).Descending(lot => lot.Id)),
+            Index("demo_key", keys.Ascending(lot => lot.DemoKey)),
             Index("status_text", keys.Combine(status, keys.Text(lot => lot.SearchText))),
             Index("status_category_attributes", keys.Combine(category, keys.Wildcard("attributes"))),
         ];
@@ -81,6 +83,7 @@ internal sealed class LotCollection
         {
             _ when type == typeof(Guid) => new GuidSerializer(GuidRepresentation.Standard),
             _ when type == typeof(LotStatus) => new EnumSerializer<LotStatus>(BsonType.String),
+            _ when type == typeof(PhotoKind) => new EnumSerializer<PhotoKind>(BsonType.String),
             _ when type == typeof(PhotoFileState) => new EnumSerializer<PhotoFileState>(BsonType.String),
             _ when type == typeof(DateTimeOffset) => time,
             _ when type == typeof(DateTimeOffset?) => new NullableSerializer<DateTimeOffset>(time),

@@ -25,6 +25,8 @@ internal static class PhotoEndpoints
 
         LimitViews(routes.MapGet($"/lots{Photo}", ViewPublicAsync))
             .WithMetadata(new DisableCorsAttribute());
+        LimitViews(routes.MapGet("/lots/{id:guid}/photos/{photoId:guid}/normal", ViewNormalMapAsync))
+            .WithMetadata(new DisableCorsAttribute());
         LimitViews(routes.MapGet($"/lots/mine{Photo}", ViewOwnAsync))
             .RequireAuthorization(AccessPolicies.Seller);
         LimitViews(routes.MapGet($"/moderation/lots{Photo}", ViewInReviewAsync))
@@ -87,6 +89,17 @@ internal static class PhotoEndpoints
         CancellationToken cancellationToken) =>
         await lots.HasPublicPhotoAsync(id, photoId, longEdge, cancellationToken)
             ? Open(storage, logger, photoId, longEdge, isPublic: true)
+            : PhotoError.NotFound.ToProblem();
+
+    private static async Task<IResult> ViewNormalMapAsync(
+        Guid id,
+        Guid photoId,
+        LotStore lots,
+        IPhotoStorage storage,
+        CancellationToken cancellationToken) =>
+        await lots.HasPublicNormalMapAsync(id, photoId, cancellationToken)
+            && storage.OpenNormalMap(photoId) is { } content
+            ? new PhotoFileResult(content, isPublic: true)
             : PhotoError.NotFound.ToProblem();
 
     private static async Task<IResult> ViewOwnAsync(

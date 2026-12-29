@@ -1,4 +1,5 @@
 import type { ComponentProps, MouseEvent } from 'react';
+import { Link, type LinkProps } from 'react-router';
 import { cx } from '@/shared/lib/cx';
 import './Button.css';
 
@@ -8,12 +9,13 @@ const sizes = {
   small: 'min-h-11 px-4 text-label',
 };
 
-export type ButtonProps = Omit<ComponentProps<'button'>, 'disabled'> & {
-  variant?: 'bid' | 'outline' | 'light';
-  size?: keyof typeof sizes;
-  sending?: boolean;
-  disabled?: boolean;
-};
+type ButtonLook = { variant?: 'bid' | 'outline' | 'light'; size?: keyof typeof sizes };
+
+export type ButtonProps = Omit<ComponentProps<'button'>, 'disabled'> &
+  ButtonLook & {
+    sending?: boolean;
+    disabled?: boolean;
+  };
 
 export function Button({
   variant = 'outline',
@@ -45,4 +47,10 @@ export function Button({
       onClick={handleClick}
     />
   );
+}
+
+export type ButtonLinkProps = LinkProps & ButtonLook;
+
+export function ButtonLink({ variant = 'outline', size = 'medium', className, ...rest }: ButtonLinkProps) {
+  return <Link {...rest} className={cx('button', `button--${variant}`, sizes[size], className)} />;
 }

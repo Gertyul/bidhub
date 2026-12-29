@@ -34,9 +34,17 @@ If step 3 fails, the moderator still gets a success response, because the decisi
 
 **`Lot.PublicStatuses` is the only list of public statuses.** The catalogue, the public lot and public photos all use it.
 
+**Every approved lot gets the next number.** It comes from a PostgreSQL sequence inside the decision transaction and goes into the `LotApproved` event. Numbers are never reused, and a rolled back decision leaves a gap. The column takes a number by default, so the previous version can still approve lots after the migration. It does not copy the number to MongoDB: before going forward again, clear `applied_at` of those decisions, and `migrate` applies them once more.
+
+**Started lots leave the catalogue but keep their page.** Bidding does not exist yet, so a lot whose time has come cannot be shown as live. The list hides it, and a direct link still opens it and says that bidding has not opened.
+
+**The catalogue response includes counts by category.** They use the same search and filters but ignore the chosen category, so that a visitor sees where else the search finds something.
+
+**Demo lots exist only in Development.** `migrate` creates them for the demo seller through the ordinary creation, photo, submission and approval steps. For every demo lot that has started, the next `migrate` adds a new copy. It touches only the lots that it created itself, and refuses to run in any other environment.
+
 **Attributes are defined in code.** Each category lists its keys, types and limits. Only these keys can become field names in a query, and values are typed, so a request cannot add MongoDB operators. Unknown filters are rejected.
 
-**Search uses a normalized copy of the title and description.** MongoDB ignores accents when it looks up words but not when it matches a phrase. The query is a list of one-word phrases, so that every word must be present, and "cloisonne" has to find "Cloisonné". Accents are removed with our own letter table, because .NET normalization has no effect in the Alpine image, which ships without ICU. `InvariantGlobalization` is set in `Directory.Build.props` for every process and test, so tests on any machine behave like the image.
+**Search uses a normalized copy of the title, the description and the text attributes.** MongoDB ignores accents when it looks up words but not when it matches a phrase. The query is a list of one-word phrases, so that every word must be present, and "cloisonne" has to find "Cloisonné". Accents are removed with our own letter table, because .NET normalization has no effect in the Alpine image, which ships without ICU. `InvariantGlobalization` is set in `Directory.Build.props` for every process and test, so tests on any machine behave like the image.
 
 **The audit log belongs to the module.** Modules do not write to each other's tables, so disputes will have their own log.
 

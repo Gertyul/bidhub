@@ -23,6 +23,8 @@ namespace BidHub.Catalog.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence<int>("lot_numbers");
+
             modelBuilder.Entity("BidHub.Catalog.Domain.AuditEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -90,6 +92,11 @@ namespace BidHub.Catalog.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("lot_id");
 
+                    b.Property<int?>("LotNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("lot_number")
+                        .HasDefaultValueSql("nextval('catalog.lot_numbers')");
+
                     b.Property<Guid>("ModeratorId")
                         .HasColumnType("uuid")
                         .HasColumnName("moderator_id");
@@ -126,6 +133,10 @@ namespace BidHub.Catalog.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_moderation_decisions");
 
+                    b.HasIndex("LotNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ux_moderation_decisions_lot_number");
+
                     b.HasIndex("NextAttemptAt")
                         .HasDatabaseName("ix_moderation_decisions_pending")
                         .HasFilter("applied_at IS NULL AND failed_at IS NULL");
@@ -136,6 +147,8 @@ namespace BidHub.Catalog.Infrastructure.Migrations
 
                     b.ToTable("moderation_decisions", "catalog", t =>
                         {
+                            t.HasCheckConstraint("ck_moderation_decisions_lot_number", "outcome <> 'Approved' OR lot_number IS NOT NULL");
+
                             t.HasCheckConstraint("ck_moderation_decisions_return_reason", "outcome <> 'Returned' OR reason IS NOT NULL");
                         });
                 });

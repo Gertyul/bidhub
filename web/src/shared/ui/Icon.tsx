@@ -5,7 +5,11 @@ const paths = {
   check: 'm4.5 10.5 3.6 3.6 7.4-8',
   chevron: 'm5 8 5 5 5-5',
   close: 'm5 5 10 10M15 5 5 15',
+  back: 'M12 4 6 10l6 6',
   image: 'M3 4h14v12H3zM3 13.5l4-4 3.5 3.5 2.5-2.5 4 4M12.5 7.5h.01',
+  pause: 'M7 4.5v11M13 4.5v11',
+  play: 'M6.5 4v12l9-6z',
+  search: 'M14.5 9a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zM13.2 13.2l4 4',
 } as const;
 
 export type IconName = keyof typeof paths;

@@ -17,6 +17,22 @@
     line-height: 1;
   }
 
+  .opens-in .countdown__digits {
+    gap: 0.24em;
+  }
+
+  .opens-in__part {
+    display: inline-flex;
+    align-items: baseline;
+  }
+
+  .opens-in__unit {
+    margin-left: 0.08em;
+    color: var(--color-soft);
+    font: 600 max(0.42em, 13px) / 1 var(--font-sans);
+    letter-spacing: 0;
+  }
+
   .countdown__character {
     display: block;
     height: 1em;

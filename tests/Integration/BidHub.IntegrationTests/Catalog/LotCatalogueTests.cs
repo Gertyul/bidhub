@@ -18,7 +18,7 @@ public sealed class LotCatalogueTests(CatalogDatabaseFixture stores)
     [Fact]
     public async Task Public_answers_contain_only_public_fields()
     {
-        string[] common = ["attributes", "category", "endsAt", "id", "startPriceCents", "startsAt", "title"];
+        string[] common = ["attributes", "category", "endsAt", "id", "number", "startPriceCents", "startsAt", "title"];
         await using var api = await CatalogApi.StartAsync(stores);
         var seller = api.NewToken(Role.Seller);
         var returned = await api.CreateLotInAsync(LotStatus.Returned, seller);
@@ -31,7 +31,7 @@ public sealed class LotCatalogueTests(CatalogDatabaseFixture stores)
         var list = await api.ReadAsync("/api/lots");
 
         Assert.Equal([.. common.Append("description").Append("photos").Order(StringComparer.Ordinal)], ReadNames(details));
-        Assert.Equal(["items", "page", "pageSize", "total"], ReadNames(list));
+        Assert.Equal(["categories", "items", "page", "pageSize", "total"], ReadNames(list));
         Assert.Equal(
             [.. common.Append("photo").Order(StringComparer.Ordinal)],
             ReadNames(Assert.Single(list.GetProperty("items").EnumerateArray())));
@@ -44,6 +44,7 @@ public sealed class LotCatalogueTests(CatalogDatabaseFixture stores)
         (string Query, string[] Titles)[] cases =
         [
             ("", ["Pearl watch", "Mantel clock", "Celadon vase", "Cloisonné teapot"]),
+            ("sort=startingSoon", ["Pearl watch", "Mantel clock", "Celadon vase", "Cloisonné teapot"]),
             ("sort=newest", ["Cloisonné teapot", "Celadon vase", "Mantel clock", "Pearl watch"]),
             ("sort=priceAsc", ["Celadon vase", "Pearl watch", "Cloisonné teapot", "Mantel clock"]),
             ("sort=priceDesc", ["Mantel clock", "Cloisonné teapot", "Pearl watch", "Celadon vase"]),
@@ -58,6 +59,8 @@ public sealed class LotCatalogueTests(CatalogDatabaseFixture stores)
             ("search=CLOISONN%C3%89 tulips", ["Cloisonné teapot"]),
             ("search=marble clock", ["Mantel clock"]),
             ("search=marble pearl", []),
+            ("search=jingdezhen", ["Celadon vase"]),
+            ("search=mechanical eagle", ["Mantel clock"]),
             ("search=clock&category=ceramics", []),
         ];
 
@@ -75,6 +78,55 @@ public sealed class LotCatalogueTests(CatalogDatabaseFixture stores)
         Assert.Equal(
             ["Celadon vase", "Cloisonné teapot"],
             ReadTitles(await api.ReadAsync($"/api/lots?startsFrom={startsFrom}")));
+    }
+
+    [Fact]
+    public async Task Category_counts_match_the_lots_that_the_category_opens()
+    {
+        await using var api = await StartWithLotsAsync();
+
+        foreach (var filter in new[]
+        {
+            "",
+            "search=clock",
+            "minPriceCents=20000&maxPriceCents=30000",
+            "category=ceramics&attributes.origin=Moscow",
+            "category=clocks-and-watches&search=pearl",
+        })
+        {
+            var list = await api.ReadAsync($"/api/lots?{filter}");
+            var counts = list.GetProperty("categories").EnumerateArray().ToArray();
+            Assert.Equal(Categories.All.Select(category => category.Key), counts.Select(ReadKey));
+            var others = filter.Split('&').Where(part =>
+                !part.StartsWith("category", StringComparison.Ordinal)
+                && !part.StartsWith("attributes", StringComparison.Ordinal));
+
+            foreach (var count in counts)
+            {
+                var isSelected = filter.Contains($"category={ReadKey(count)}", StringComparison.Ordinal);
+                var opened = await api.ReadAsync(
+                    $"/api/lots?{(isSelected ? filter : string.Join('&', others.Append($"category={ReadKey(count)}")))}");
+                Assert.Equal(opened.GetProperty("total").GetInt64(), count.GetProperty("count").GetInt64());
+            }
+        }
+
+        static string ReadKey(JsonElement count) => count.GetProperty("key").GetString()!;
+    }
+
+    [Fact]
+    public async Task Started_lot_leaves_the_catalogue_and_keeps_its_page()
+    {
+        await using var api = await StartWithLotsAsync();
+        var first = (await api.ReadAsync("/api/lots?sort=startingSoon")).GetProperty("items")[0];
+        api.Host.Time.Advance(first.GetProperty("startsAt").GetDateTimeOffset() - api.Host.Time.GetUtcNow());
+
+        var list = await api.ReadAsync("/api/lots");
+
+        Assert.Equal(["Mantel clock", "Celadon vase", "Cloisonné teapot"], ReadTitles(list));
+        Assert.Equal(3, list.GetProperty("categories").EnumerateArray().Sum(x => x.GetProperty("count").GetInt32()));
+        Assert.Equal(
+            "Pearl watch",
+            (await api.ReadAsync($"/api/lots/{CatalogApi.Id(first)}")).GetProperty("title").GetString());
     }
 
     [Fact]
@@ -133,6 +185,7 @@ public sealed class LotCatalogueTests(CatalogDatabaseFixture stores)
 
     [Theory]
     [InlineData("", "status_ends_at")]
+    [InlineData("sort=startingSoon", "status_starts_at")]
     [InlineData("sort=newest", "status_scheduled_at")]
     [InlineData("sort=priceDesc", "status_start_price")]
     [InlineData("category=ceramics", "status_category_ends_at")]
@@ -149,7 +202,7 @@ public sealed class LotCatalogueTests(CatalogDatabaseFixture stores)
         var search = (await LotSearchQuery.BindAsync(context))!;
         Assert.Empty(search.Failures);
         var store = api.Host.Services.GetRequiredService<LotStore>();
-        var command = store.BuildSearch(LotStore.BuildFilter(search), search.Sort).Limit(24);
+        var command = store.BuildSearch(LotStore.BuildFilter(search, api.Host.Time.GetUtcNow()), search.Sort).Limit(24);
 
         var plan = await ExplainAsync(api, command);
 
@@ -218,6 +271,7 @@ public sealed class LotCatalogueTests(CatalogDatabaseFixture stores)
         var lots = Enumerable.Range(0, count).Select(index => new Lot
         {
             Id = Guid.CreateVersion7(now.AddMilliseconds(index)),
+            Number = index + 1,
             SellerId = Guid.NewGuid(),
             Status = index % 5 == 4 && count > 100 ? LotStatus.Draft : LotStatus.Scheduled,
             Version = 1,

@@ -1,0 +1,44 @@
+@layer components {
+  .page-section {
+    max-width: var(--content-width);
+    margin-inline: auto;
+    padding: 64px var(--gutter) 0;
+  }
+
+  .page-heading {
+    margin-bottom: 20px;
+  }
+
+  .page-heading h2 {
+    font-size: 44px;
+    text-wrap: balance;
+  }
+
+  .page-heading p {
+    margin-top: 8px;
+    color: var(--color-soft);
+  }
+
+  @media (min-width: 901px) {
+    .page-section {
+      padding-top: 110px;
+    }
+
+    .page-heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 32px;
+      margin-bottom: 36px;
+    }
+
+    .page-heading h2 {
+      font-size: clamp(40px, 5.4vw, 88px);
+    }
+
+    .page-heading p {
+      max-width: 38ch;
+      padding-bottom: 0.7em;
+    }
+  }
+}
