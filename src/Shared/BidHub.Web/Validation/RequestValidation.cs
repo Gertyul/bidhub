@@ -1,8 +1,6 @@
 using System.Net.Mime;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using FluentValidation;
-using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
@@ -69,7 +67,7 @@ public static class RequestValidation
 
                     if (!result.IsValid)
                     {
-                        return ToProblem(result);
+                        return ApiError.Validation(result.Errors).ToProblem();
                     }
                 }
 
@@ -78,14 +76,4 @@ public static class RequestValidation
     }
 
     private static Type GetValidatorType(Type requestType) => typeof(IValidator<>).MakeGenericType(requestType);
-
-    private static IResult ToProblem(ValidationResult result) =>
-        TypedResults.ValidationProblem(
-            result.Errors
-                .GroupBy(error => ToJsonPath(error.PropertyName))
-                .ToDictionary(group => group.Key, group => group.Select(error => error.ErrorMessage).ToArray()),
-            extensions: new Dictionary<string, object?> { ["code"] = "validation_failed" });
-
-    private static string ToJsonPath(string propertyPath) =>
-        string.Join('.', propertyPath.Split('.').Select(JsonNamingPolicy.CamelCase.ConvertName));
 }
