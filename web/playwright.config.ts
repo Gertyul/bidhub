@@ -31,7 +31,11 @@ export default defineConfig({
     { name: 'firefox', ...storybook, use: devices['Desktop Firefox'] },
     { name: 'site-firefox', ...site, use: { ...devices['Desktop Firefox'], baseURL: siteUrl } },
     { name: 'webkit', ...storybook, use: devices['Desktop Safari'] },
-    { name: 'site-webkit', ...site, use: { ...devices['Desktop Safari'], baseURL: siteUrl } },
+    {
+      name: 'site-webkit',
+      ...site,
+      use: { ...devices['Desktop Safari'], deviceScaleFactor: 1, baseURL: siteUrl },
+    },
   ],
   webServer: process.env.SITE_URL ? [] : [preview('storybook-static', port), preview('dist', sitePort)],
 });
