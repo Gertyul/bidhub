@@ -1,13 +1,13 @@
 using System.Security.Claims;
 using BidHub.Identity.Application;
 using BidHub.Web;
+using BidHub.Web.Authorization;
 using BidHub.Web.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace BidHub.Identity.Endpoints;
 
@@ -98,12 +98,12 @@ internal static class AuthEndpoints
         ClaimsPrincipal principal,
         AccountService accounts,
         CancellationToken cancellationToken) =>
-        Guid.TryParse(principal.FindFirstValue(JwtRegisteredClaimNames.Sub), out var userId)
+        principal.FindUserId() is { } userId
         && await accounts.FindProfileAsync(userId, cancellationToken) is { } profile
             ? TypedResults.Ok(profile)
             : TypedResults.Unauthorized();
 
-    private static IResult ToResult(AuthResult<SessionTokens> result, HttpResponse response)
+    private static IResult ToResult(ApiResult<SessionTokens> result, HttpResponse response)
     {
         if (result.Value is not { } tokens)
         {

@@ -2,6 +2,7 @@ using BidHub.Identity.Application;
 using BidHub.Identity.Domain;
 using BidHub.Identity.Endpoints;
 using BidHub.Identity.Infrastructure;
+using BidHub.Web.Authorization;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Routing;
@@ -45,8 +46,8 @@ public static class IdentityModule
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.ConfigureOptions<ConfigureJwtBearer>();
         services.AddAuthorizationBuilder()
-            .AddPolicy(IdentityPolicies.Moderator, policy => policy.RequireRole(Role.Moderator))
-            .AddPolicy(IdentityPolicies.Manager, policy => policy.RequireRole(Role.Manager));
+            .AddPolicy(AccessPolicies.Moderator, policy => policy.RequireRole(Role.Moderator))
+            .AddPolicy(AccessPolicies.Manager, policy => policy.RequireRole(Role.Manager));
 
         return builder;
     }

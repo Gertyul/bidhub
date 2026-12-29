@@ -1,5 +1,6 @@
 using BidHub.Identity.Domain;
 using BidHub.Identity.Infrastructure;
+using BidHub.Web;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -17,7 +18,7 @@ internal sealed class SessionService(
     IOptions<IdentityModuleOptions> options,
     TimeProvider timeProvider)
 {
-    public async Task<AuthResult<SessionTokens>> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
+    public async Task<ApiResult<SessionTokens>> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
         var email = User.NormalizeEmail(request.Email);
         var user = await db.Users.SingleOrDefaultAsync(x => x.Email == email, cancellationToken);
@@ -45,7 +46,7 @@ internal sealed class SessionService(
         return tokens;
     }
 
-    public async Task<AuthResult<SessionTokens>> RefreshAsync(string secret, CancellationToken cancellationToken)
+    public async Task<ApiResult<SessionTokens>> RefreshAsync(string secret, CancellationToken cancellationToken)
     {
         var tokenHash = RefreshTokenSecret.Hash(secret);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);

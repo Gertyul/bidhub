@@ -1,5 +1,6 @@
 using BidHub.Identity.Domain;
 using BidHub.Identity.Infrastructure;
+using BidHub.Web;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -9,7 +10,7 @@ internal sealed record UserProfile(Guid Id, string Email, string DisplayName, st
 
 internal sealed class AccountService(IdentityDbContext db, PasswordHashingGate passwordHashing, TimeProvider timeProvider)
 {
-    public async Task<AuthResult<UserProfile>> RegisterAsync(
+    public async Task<ApiResult<UserProfile>> RegisterAsync(
         RegisterRequest request,
         CancellationToken cancellationToken)
     {

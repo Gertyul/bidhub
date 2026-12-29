@@ -1,6 +1,6 @@
 using System.Net;
-using BidHub.Identity;
 using BidHub.Identity.Domain;
+using BidHub.Web.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,15 +11,15 @@ namespace BidHub.IntegrationTests.Identity;
 public sealed class AuthorizationTests(IdentityDatabaseFixture database)
 {
     [Theory]
-    [InlineData(IdentityPolicies.Moderator, null, HttpStatusCode.Unauthorized)]
-    [InlineData(IdentityPolicies.Moderator, Role.Buyer, HttpStatusCode.Forbidden)]
-    [InlineData(IdentityPolicies.Moderator, Role.Seller, HttpStatusCode.Forbidden)]
-    [InlineData(IdentityPolicies.Moderator, Role.Manager, HttpStatusCode.Forbidden)]
-    [InlineData(IdentityPolicies.Moderator, Role.Moderator, HttpStatusCode.OK)]
-    [InlineData(IdentityPolicies.Manager, null, HttpStatusCode.Unauthorized)]
-    [InlineData(IdentityPolicies.Manager, Role.Buyer, HttpStatusCode.Forbidden)]
-    [InlineData(IdentityPolicies.Manager, Role.Moderator, HttpStatusCode.Forbidden)]
-    [InlineData(IdentityPolicies.Manager, Role.Manager, HttpStatusCode.OK)]
+    [InlineData(AccessPolicies.Moderator, null, HttpStatusCode.Unauthorized)]
+    [InlineData(AccessPolicies.Moderator, Role.Buyer, HttpStatusCode.Forbidden)]
+    [InlineData(AccessPolicies.Moderator, Role.Seller, HttpStatusCode.Forbidden)]
+    [InlineData(AccessPolicies.Moderator, Role.Manager, HttpStatusCode.Forbidden)]
+    [InlineData(AccessPolicies.Moderator, Role.Moderator, HttpStatusCode.OK)]
+    [InlineData(AccessPolicies.Manager, null, HttpStatusCode.Unauthorized)]
+    [InlineData(AccessPolicies.Manager, Role.Buyer, HttpStatusCode.Forbidden)]
+    [InlineData(AccessPolicies.Manager, Role.Moderator, HttpStatusCode.Forbidden)]
+    [InlineData(AccessPolicies.Manager, Role.Manager, HttpStatusCode.OK)]
     public async Task Policy_admits_only_its_role(string policy, string? role, HttpStatusCode expected)
     {
         await using var api = new IdentityApi(
