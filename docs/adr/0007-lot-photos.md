@@ -16,6 +16,8 @@ Date: 2026-12-29. Status: accepted.
 - The long edge is 320, 640, 1280 or 2560 pixels, never larger than the original.
 - A lot has up to 10 photos in one ordered list. The first one is the main photo, so there is no separate flag that could disagree with the order.
 
+**The server tells a cutout from an ordinary photo.** A photo with transparent edges is a cutout and stands on the stage as an object. Any other photo is shown as a panel. A normal map for the light can be added only by the demo seeder, sellers do not upload one.
+
 ## Limits on work
 
 - One upload is one request with the file as its body. At most 16 bodies are received at the same time, 4 per seller, each for up to 3 minutes. After the first 10 seconds a body must arrive at 32 KB per second on average, otherwise a few very slow clients could hold every place. A body goes to a temporary file, so a slow client does not occupy a processing slot.

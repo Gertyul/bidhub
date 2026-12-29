@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Globalization;
 using System.Text;
+using MongoDB.Bson;
 
 namespace BidHub.Catalog.Domain;
 
@@ -35,7 +36,10 @@ internal static class SearchText
         .SelectMany(pair => pair.Value, (pair, letter) => (Letter: letter, Plain: pair.Key))
         .ToFrozenDictionary(x => x.Letter, x => x.Plain);
 
-    public static string From(string title, string? description) => Normalize($"{title}\n{description}");
+    public static string From(string title, string? description, BsonDocument attributes) =>
+        Normalize(string.Join(
+            '\n',
+            [title, description, .. attributes.Values.Where(value => value.IsString).Select(value => value.AsString)]));
 
     public static string Normalize(string text)
     {

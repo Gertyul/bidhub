@@ -92,6 +92,23 @@ internal static class TestPhotos
         return colored.WebpsaveBuffer(effort: 0, pageHeight: height);
     }
 
+    public static byte[] PngWithOpaqueArea(int left, int top, int width, int height) =>
+        PngWithAlpha(outside: 0, inside: 255, left, top, width, height);
+
+    public static byte[] PngWithClearArea(int left, int top, int width, int height) =>
+        PngWithAlpha(outside: 255, inside: 0, left, top, width, height);
+
+    private static byte[] PngWithAlpha(double outside, double inside, int left, int top, int width, int height)
+    {
+        using var colors = TwoColors(600, 600);
+        using var black = Image.Black(600, 600);
+        using var background = black.NewFromImage(outside);
+        using var alpha = background.Mutate(x => x.DrawRect([inside], left, top, width, height, fill: true));
+        using var image = colors.Bandjoin(alpha.Cast(Enums.BandFormat.Uchar));
+
+        return image.PngsaveBuffer();
+    }
+
     private static Image TwoColors(int width, int height)
     {
         using var black = Image.Black(width / 2, height);

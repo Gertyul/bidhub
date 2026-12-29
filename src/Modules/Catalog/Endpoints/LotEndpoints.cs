@@ -16,12 +16,21 @@ internal static class LotEndpoints
 {
     public static void Map(IEndpointRouteBuilder routes)
     {
-        routes.MapGet("/categories", () => TypedResults.Ok(CategoryResponse.All));
+        routes.MapGet("/categories", () => TypedResults.Ok(CategoryResponse.All))
+            .WithName("listCategories");
 
         var lots = routes.MapGroup("/lots");
         lots.MapGet("/", SearchAsync)
-            .LimitByClientIp("lot-search", services => GetLimits(services).SearchPerClientIp);
-        lots.MapGet("/{id:guid}", FindPublicAsync);
+            .LimitByClientIp("lot-search", services => GetLimits(services).SearchPerClientIp)
+            .WithName("searchLots")
+            .Produces<LotCatalogue>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .AddOpenApiOperationTransformer(LotSearchDescription.DescribeAsync);
+        lots.MapGet("/{id:guid}", FindPublicAsync)
+            .WithName("findLot")
+            .Produces<PublicLotDetails>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         var own = routes.MapGroup("/lots").RequireAuthorization(AccessPolicies.Seller);
         own.MapGet("/mine", ListOwnAsync);
@@ -39,9 +48,17 @@ internal static class LotEndpoints
         LotSearchQuery query,
         LotStore lots,
         IOptions<CatalogModuleOptions> options,
-        CancellationToken cancellationToken) =>
-        TypedResults.Ok((await lots.SearchAsync(query, cancellationToken))
-            .Select(lot => PublicLotSummary.From(lot, options.Value.Photos.PublicBaseUrl)));
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        var page = lots.SearchAsync(query, now, cancellationToken);
+        var counts = lots.CountByCategoryAsync(query, now, cancellationToken);
+        await Task.WhenAll(page, counts);
+
+        return TypedResults.Ok(LotCatalogue.From(
+            await page, await counts, query.Category, options.Value.Photos.PublicBaseUrl));
+    }
 
     private static async Task<IResult> FindPublicAsync(
         Guid id,

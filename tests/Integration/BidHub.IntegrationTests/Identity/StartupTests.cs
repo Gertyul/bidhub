@@ -66,7 +66,7 @@ public sealed class StartupTests(IdentityDatabaseFixture database)
         await api.Services.MigrateIdentityAsync(TestContext.Current.CancellationToken);
 
         var roles = await api.QueryAsync(db => db.Users.OrderBy(user => user.Email).Select(user => user.Roles).ToListAsync());
-        Assert.Equal([["Manager"], ["Moderator"]], roles);
+        Assert.Equal([["Manager"], ["Moderator"], ["Buyer", "Seller"]], roles);
     }
 
     [Fact]

@@ -29,6 +29,7 @@ internal sealed class LotStore(LotCollection collection)
     private static readonly FilterDefinition<Lot> IsPublic = Filter.In(lot => lot.Status, Lot.PublicStatuses);
 
     private static readonly ProjectionDefinition<Lot> SummaryFields = Builders<Lot>.Projection
+        .Include(lot => lot.Number)
         .Include(lot => lot.Title)
         .Include(lot => lot.Category)
         .Include(lot => lot.Attributes)
@@ -55,9 +56,12 @@ internal sealed class LotStore(LotCollection collection)
             .Project<PublicLot>(DetailsFields)
             .SingleOrDefaultAsync(cancellationToken);
 
-    public Task<PagedList<PublicLot>> SearchAsync(LotSearchQuery query, CancellationToken cancellationToken)
+    public Task<PagedList<PublicLot>> SearchAsync(
+        LotSearchQuery query,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
-        var filter = BuildFilter(query);
+        var filter = BuildFilter(query, now);
 
         return ReadPageAsync(
             filter,
@@ -65,6 +69,22 @@ internal sealed class LotStore(LotCollection collection)
             query.Paging,
             cancellationToken);
     }
+
+    public async Task<IReadOnlyDictionary<string, long>> CountByCategoryAsync(
+        LotSearchQuery query,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var counts = await _lots.Aggregate()
+            .Match(BuildFilter(query with { Category = null, Attributes = [] }, now))
+            .SortByCount(lot => lot.Category)
+            .ToListAsync(cancellationToken);
+
+        return counts.ToDictionary(count => count.Id, count => count.Count);
+    }
+
+    public async Task<IReadOnlyList<Lot>> ListDemoAsync(string demoKey, CancellationToken cancellationToken) =>
+        await _lots.Find(lot => lot.DemoKey == demoKey).ToListAsync(cancellationToken);
 
     public IFindFluent<Lot, Lot> BuildSearch(FilterDefinition<Lot> filter, LotSort sort) =>
         _lots.Find(filter).Sort(BuildSort(sort));
@@ -108,7 +128,7 @@ internal sealed class LotStore(LotCollection collection)
             Update
                 .Set(lot => lot.Title, content.Title)
                 .Set(lot => lot.Description, content.Description)
-                .Set(lot => lot.SearchText, SearchText.From(content.Title, content.Description))
+                .Set(lot => lot.SearchText, SearchText.From(content.Title, content.Description, content.Attributes))
                 .Set(lot => lot.Category, content.Category)
                 .Set(lot => lot.Attributes, content.Attributes)
                 .Set(lot => lot.StartPriceCents, content.StartPriceCents)
@@ -205,6 +225,12 @@ internal sealed class LotStore(LotCollection collection)
     public Task<bool> HasPublicPhotoAsync(Guid id, Guid photoId, int longEdge, CancellationToken cancellationToken) =>
         HasPhotoSizeAsync(id, photoId, longEdge, IsPublic, cancellationToken);
 
+    public Task<bool> HasPublicNormalMapAsync(Guid id, Guid photoId, CancellationToken cancellationToken) =>
+        _lots.Find(Filter.Eq(lot => lot.Id, id)
+                & IsPublic
+                & Filter.ElemMatch(lot => lot.Photos, photo => photo.Id == photoId && photo.HasNormalMap))
+            .AnyAsync(cancellationToken);
+
     public Task<bool> HasOwnPhotoAsync(
         Guid id,
         Guid sellerId,
@@ -223,9 +249,11 @@ internal sealed class LotStore(LotCollection collection)
         DateTimeOffset? scheduledAt = decision.Outcome == DecisionOutcome.Approved ? decision.DecidedAt : null;
         var result = await _lots.UpdateOneAsync(
             lot => lot.Id == decision.LotId
-                && lot.Status == LotStatus.InReview
-                && lot.Submission == decision.Submission,
+                && lot.Submission == decision.Submission
+                && (lot.Status == LotStatus.InReview
+                    || (lot.Status == LotStatus.Scheduled && lot.Number == null)),
             Update
+                .Set(lot => lot.Number, decision.LotNumber)
                 .Set(lot => lot.Status, decision.LotStatus)
                 .Set(lot => lot.ReturnReason, decision.Reason)
                 .Set(lot => lot.ScheduledAt, scheduledAt)
@@ -250,9 +278,9 @@ internal sealed class LotStore(LotCollection collection)
                 $"The lot is {lot.Status} with submission {lot.Submission}, which contradicts the decision.");
     }
 
-    public static FilterDefinition<Lot> BuildFilter(LotSearchQuery query)
+    public static FilterDefinition<Lot> BuildFilter(LotSearchQuery query, DateTimeOffset now)
     {
-        List<FilterDefinition<Lot>> filters = [IsPublic];
+        List<FilterDefinition<Lot>> filters = [IsPublic, Filter.Gt(lot => lot.StartsAt, now)];
 
         if (query.Words.Length > 0)
         {
@@ -310,6 +338,7 @@ internal sealed class LotStore(LotCollection collection)
     private static SortDefinition<Lot> BuildSort(LotSort sort) => sort switch
     {
         LotSort.EndingSoon => Builders<Lot>.Sort.Ascending(lot => lot.EndsAt).Ascending(lot => lot.Id),
+        LotSort.StartingSoon => Builders<Lot>.Sort.Ascending(lot => lot.StartsAt).Ascending(lot => lot.Id),
         LotSort.Newest => Builders<Lot>.Sort.Descending(lot => lot.ScheduledAt).Descending(lot => lot.Id),
         LotSort.PriceAsc => Builders<Lot>.Sort.Ascending(lot => lot.StartPriceCents).Ascending(lot => lot.Id),
         LotSort.PriceDesc => Builders<Lot>.Sort.Descending(lot => lot.StartPriceCents).Descending(lot => lot.Id),

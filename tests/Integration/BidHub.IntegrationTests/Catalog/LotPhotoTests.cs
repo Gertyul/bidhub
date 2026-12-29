@@ -65,6 +65,36 @@ public sealed class LotPhotoTests(CatalogDatabaseFixture stores)
     }
 
     [Theory]
+    [InlineData("object", "Cutout")]
+    [InlineData("standing-on-the-edge", "Cutout")]
+    [InlineData("opaque", "Photo")]
+    [InlineData("few-pixels", "Photo")]
+    [InlineData("hole", "Photo")]
+    [InlineData("one-side", "Photo")]
+    [InlineData("invisible", "Photo")]
+    public async Task Only_a_transparent_background_makes_a_cutout(string image, string kind)
+    {
+        await using var api = await CatalogApi.StartAsync(stores);
+        var seller = api.NewToken(Role.Seller);
+        var photo = image switch
+        {
+            "object" => TestPhotos.PngWithOpaqueArea(150, 60, 300, 480),
+            "standing-on-the-edge" => TestPhotos.PngWithOpaqueArea(100, 60, 400, 540),
+            "opaque" => TestPhotos.PngWithOpaqueArea(0, 0, 600, 600),
+            "few-pixels" => TestPhotos.PngWithOpaqueArea(2, 2, 596, 596),
+            "hole" => TestPhotos.PngWithClearArea(150, 150, 300, 300),
+            "one-side" => TestPhotos.PngWithOpaqueArea(200, 0, 400, 600),
+            _ => TestPhotos.PngWithClearArea(0, 0, 600, 600),
+        };
+
+        using var response = await api.UploadAsync(seller, await api.CreateLotAsync(seller), photo);
+
+        var saved = (await CatalogApi.ReadOkAsync(response)).GetProperty("photos")[0];
+        Assert.Equal(kind, saved.GetProperty("kind").GetString());
+        Assert.Equal(JsonValueKind.Null, saved.GetProperty("normalMapUrl").ValueKind);
+    }
+
+    [Theory]
     [InlineData("empty", HttpStatusCode.UnsupportedMediaType, "photo_type_not_supported")]
     [InlineData("html", HttpStatusCode.UnsupportedMediaType, "photo_type_not_supported")]
     [InlineData("svg", HttpStatusCode.UnsupportedMediaType, "photo_type_not_supported")]

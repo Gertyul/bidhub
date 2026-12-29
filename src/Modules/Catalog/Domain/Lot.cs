@@ -10,6 +10,8 @@ internal sealed class Lot
 
     public required Guid Id { get; init; }
 
+    public int? Number { get; init; }
+
     public required Guid SellerId { get; init; }
 
     public required LotStatus Status { get; init; }
@@ -45,6 +47,8 @@ internal sealed class Lot
     public DateTimeOffset? SubmittedAt { get; init; }
 
     public DateTimeOffset? ScheduledAt { get; init; }
+
+    public string? DemoKey { get; init; }
 
     public bool IsEditable => EditableStatuses.Contains(Status);
 

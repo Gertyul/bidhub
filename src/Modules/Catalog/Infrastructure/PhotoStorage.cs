@@ -11,16 +11,39 @@ internal interface IPhotoStorage
 {
     Task WriteAsync(Guid photoId, int longEdge, ReadOnlyMemory<byte> content, CancellationToken cancellationToken);
 
+    Task WriteNormalMapAsync(Guid photoId, ReadOnlyMemory<byte> content, CancellationToken cancellationToken);
+
     Stream? OpenRead(Guid photoId, int longEdge);
+
+    Stream? OpenNormalMap(Guid photoId);
 
     void Delete(Guid photoId);
 }
 
 internal sealed class LocalPhotoStorage(PhotoDirectory directory) : IPhotoStorage
 {
-    public async Task WriteAsync(
+    private const string NormalMap = "normal";
+
+    public Task WriteAsync(
         Guid photoId,
         int longEdge,
+        ReadOnlyMemory<byte> content,
+        CancellationToken cancellationToken) =>
+        WriteAsync(photoId, GetName(longEdge), content, cancellationToken);
+
+    public Task WriteNormalMapAsync(
+        Guid photoId,
+        ReadOnlyMemory<byte> content,
+        CancellationToken cancellationToken) =>
+        WriteAsync(photoId, NormalMap, content, cancellationToken);
+
+    public Stream? OpenRead(Guid photoId, int longEdge) => OpenRead(photoId, GetName(longEdge));
+
+    public Stream? OpenNormalMap(Guid photoId) => OpenRead(photoId, NormalMap);
+
+    private async Task WriteAsync(
+        Guid photoId,
+        string name,
         ReadOnlyMemory<byte> content,
         CancellationToken cancellationToken)
     {
@@ -29,7 +52,7 @@ internal sealed class LocalPhotoStorage(PhotoDirectory directory) : IPhotoStorag
             directory.Prepare();
             Directory.CreateDirectory(GetFolder(photoId));
             await using var file = new FileStream(
-                GetPath(photoId, longEdge), FileMode.Create, FileAccess.Write, FileShare.None);
+                GetPath(photoId, name), FileMode.Create, FileAccess.Write, FileShare.None);
             await file.WriteAsync(content, cancellationToken);
             file.Flush(flushToDisk: true);
         }
@@ -39,12 +62,12 @@ internal sealed class LocalPhotoStorage(PhotoDirectory directory) : IPhotoStorag
         }
     }
 
-    public Stream? OpenRead(Guid photoId, int longEdge)
+    private Stream? OpenRead(Guid photoId, string name)
     {
         try
         {
             return new FileStream(
-                GetPath(photoId, longEdge), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+                GetPath(photoId, name), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {
@@ -75,8 +98,9 @@ internal sealed class LocalPhotoStorage(PhotoDirectory directory) : IPhotoStorag
         return Path.Combine(directory.Photos, name[^2..], name);
     }
 
-    private string GetPath(Guid photoId, int longEdge) =>
-        Path.Combine(GetFolder(photoId), $"{longEdge.ToString(CultureInfo.InvariantCulture)}.webp");
+    private string GetPath(Guid photoId, string name) => Path.Combine(GetFolder(photoId), $"{name}.webp");
+
+    private static string GetName(int longEdge) => longEdge.ToString(CultureInfo.InvariantCulture);
 }
 
 internal sealed class PhotoDirectory

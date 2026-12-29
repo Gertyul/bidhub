@@ -22,14 +22,31 @@ internal sealed class DemoAccountSeeder(
                 continue;
             }
 
-            db.Users.Add(User.Create(
+            var now = timeProvider.GetUtcNow();
+            db.Users.Add(new User(
+                Guid.CreateVersion7(now),
                 email,
                 account.DisplayName,
                 passwordHasher.Hash(account.Password),
-                account.Role,
-                timeProvider.GetUtcNow()));
+                account.Role == Role.Seller ? [Role.Buyer, Role.Seller] : [account.Role],
+                now));
         }
 
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<Guid?> FindAsync(string role, CancellationToken cancellationToken)
+    {
+        if (options.Value.DemoAccounts.FirstOrDefault(account => account.Role == role) is not { } account)
+        {
+            return null;
+        }
+
+        var email = User.NormalizeEmail(account.Email);
+
+        return await db.Users
+            .Where(user => user.Email == email)
+            .Select(user => (Guid?)user.Id)
+            .SingleOrDefaultAsync(cancellationToken);
     }
 }

@@ -14,6 +14,8 @@ internal sealed class ModerationDecision
 
     public required int Submission { get; init; }
 
+    public int? LotNumber { get; init; }
+
     public required Guid SellerId { get; init; }
 
     public required Guid ModeratorId { get; init; }

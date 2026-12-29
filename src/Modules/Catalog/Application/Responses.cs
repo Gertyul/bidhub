@@ -7,8 +7,34 @@ internal sealed record PagedList<T>(IReadOnlyList<T> Items, int Page, int PageSi
     public PagedList<TResult> Select<TResult>(Func<T, TResult> map) => new([.. Items.Select(map)], Page, PageSize, Total);
 }
 
+internal sealed record CategoryCount(string Key, long Count);
+
+internal sealed record LotCatalogue(
+    IReadOnlyList<PublicLotSummary> Items,
+    int Page,
+    int PageSize,
+    long Total,
+    IReadOnlyList<CategoryCount> Categories)
+{
+    public static LotCatalogue From(
+        PagedList<PublicLot> lots,
+        IReadOnlyDictionary<string, long> counts,
+        Category? selected,
+        string photoBaseUrl) => new(
+            [.. lots.Items.Select(lot => PublicLotSummary.From(lot, photoBaseUrl))],
+            lots.Page,
+            lots.PageSize,
+            lots.Total,
+            [
+                .. Domain.Categories.All.Select(category => new CategoryCount(
+                    category.Key,
+                    category == selected ? lots.Total : counts.GetValueOrDefault(category.Key))),
+            ]);
+}
+
 internal sealed record PublicLotSummary(
     Guid Id,
+    int Number,
     string Title,
     string Category,
     IReadOnlyDictionary<string, object> Attributes,
@@ -19,6 +45,7 @@ internal sealed record PublicLotSummary(
 {
     public static PublicLotSummary From(PublicLot lot, string photoBaseUrl) => new(
         lot.Id,
+        lot.Number,
         lot.Title,
         lot.Category,
         LotAttributes.ToResponse(lot.Attributes),
@@ -30,6 +57,7 @@ internal sealed record PublicLotSummary(
 
 internal sealed record PublicLotDetails(
     Guid Id,
+    int Number,
     string Title,
     string? Description,
     string Category,
@@ -41,6 +69,7 @@ internal sealed record PublicLotDetails(
 {
     public static PublicLotDetails From(PublicLot lot, string photoBaseUrl) => new(
         lot.Id,
+        lot.Number,
         lot.Title,
         lot.Description,
         lot.Category,
@@ -53,6 +82,7 @@ internal sealed record PublicLotDetails(
 
 internal sealed record OwnLot(
     Guid Id,
+    int? Number,
     string Status,
     long Version,
     string Title,
@@ -70,6 +100,7 @@ internal sealed record OwnLot(
 {
     public static OwnLot From(Lot lot) => new(
         lot.Id,
+        lot.Number,
         lot.Status.ToString(),
         lot.Version,
         lot.Title,

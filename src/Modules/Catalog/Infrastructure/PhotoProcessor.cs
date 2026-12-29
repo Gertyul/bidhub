@@ -8,7 +8,7 @@ namespace BidHub.Catalog.Infrastructure;
 
 internal sealed record EncodedPhoto(LotPhotoSize Size, byte[] Content);
 
-internal sealed record ProcessedPhoto(EncodedPhoto[] Sizes);
+internal sealed record ProcessedPhoto(PhotoKind Kind, EncodedPhoto[] Sizes);
 
 internal sealed class PhotoProcessor
 {
@@ -104,7 +104,7 @@ internal sealed class PhotoProcessor
             }
         }
 
-        return new([.. sizes]);
+        return new(CutoutDetector.IsCutout(photo) ? PhotoKind.Cutout : PhotoKind.Photo, [.. sizes]);
     }
 
     private static T Run<T>(Image image, Func<Image, T> operation, CancellationToken cancellationToken)

@@ -26,7 +26,8 @@ internal sealed class PhotoService(
         Guid lotId,
         Guid sellerId,
         Stream body,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        byte[]? normalMap = null)
     {
         if (ExplainRefusal(await lots.FindOwnAsync(lotId, sellerId, cancellationToken)) is { } refusal)
         {
@@ -50,7 +51,7 @@ internal sealed class PhotoService(
             }
 
             return processed.Value is { } photo
-                ? await SaveAsync(lotId, sellerId, photo, cancellationToken)
+                ? await SaveAsync(lotId, sellerId, photo, normalMap, cancellationToken)
                 : processed.Error!;
         }
         catch (PhotoStorageException exception)
@@ -201,12 +202,15 @@ internal sealed class PhotoService(
         Guid lotId,
         Guid sellerId,
         ProcessedPhoto processed,
+        byte[]? normalMap,
         CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
         var photo = new LotPhoto
         {
             Id = Guid.CreateVersion7(now),
+            Kind = processed.Kind,
+            HasNormalMap = normalMap is not null,
             Sizes = [.. processed.Sizes.Select(encoded => encoded.Size)],
         };
         cancellationToken.ThrowIfCancellationRequested();
@@ -217,6 +221,11 @@ internal sealed class PhotoService(
             foreach (var (size, content) in processed.Sizes)
             {
                 await storage.WriteAsync(photo.Id, size.LongEdge, content, CancellationToken.None);
+            }
+
+            if (normalMap is not null)
+            {
+                await storage.WriteNormalMapAsync(photo.Id, normalMap, CancellationToken.None);
             }
         }
         catch (PhotoStorageException)

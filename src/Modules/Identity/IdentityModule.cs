@@ -60,6 +60,16 @@ public static class IdentityModule
         return routes;
     }
 
+    public static async Task<Guid?> FindDemoAccountAsync(
+        this IServiceProvider services,
+        string role,
+        CancellationToken cancellationToken = default)
+    {
+        await using var scope = services.CreateAsyncScope();
+
+        return await scope.ServiceProvider.GetRequiredService<DemoAccountSeeder>().FindAsync(role, cancellationToken);
+    }
+
     public static async Task MigrateIdentityAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
     {
         await using var scope = services.CreateAsyncScope();

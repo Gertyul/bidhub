@@ -73,6 +73,13 @@ internal sealed class SimulatedCrash
             await inner.WriteAsync(photoId, longEdge, content, cancellationToken);
         }
 
+        public Task WriteNormalMapAsync(
+            Guid photoId,
+            ReadOnlyMemory<byte> content,
+            CancellationToken cancellationToken) => inner.WriteNormalMapAsync(photoId, content, cancellationToken);
+
+        public Stream? OpenNormalMap(Guid photoId) => inner.OpenNormalMap(photoId);
+
         public Stream? OpenRead(Guid photoId, int longEdge) => inner.OpenRead(photoId, longEdge);
 
         public void Delete(Guid photoId)

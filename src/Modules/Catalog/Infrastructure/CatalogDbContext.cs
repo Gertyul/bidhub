@@ -7,6 +7,7 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
 {
     public const string Schema = "catalog";
     public const string MigrationsHistoryTable = "__ef_migrations_history";
+    public const string LotNumbers = "lot_numbers";
     public const string UniqueSubmissionIndex = "ux_moderation_decisions_lot_id_submission";
 
     public DbSet<ModerationDecision> Decisions => Set<ModerationDecision>();
@@ -15,23 +16,36 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
 
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
 
+    public Task<int> TakeLotNumberAsync(CancellationToken cancellationToken) =>
+        Database.SqlQuery<int>($"SELECT nextval('catalog.lot_numbers')::int AS \"Value\"").SingleAsync(cancellationToken);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.HasSequence<int>(LotNumbers);
 
         modelBuilder.Entity<ModerationDecision>(decision =>
         {
-            decision.ToTable("moderation_decisions", table => table.HasCheckConstraint(
-                "ck_moderation_decisions_return_reason",
-                "outcome <> 'Returned' OR reason IS NOT NULL"));
+            decision.ToTable("moderation_decisions", table =>
+            {
+                table.HasCheckConstraint(
+                    "ck_moderation_decisions_return_reason",
+                    "outcome <> 'Returned' OR reason IS NOT NULL");
+                table.HasCheckConstraint(
+                    "ck_moderation_decisions_lot_number",
+                    "outcome <> 'Approved' OR lot_number IS NOT NULL");
+            });
             decision.HasKey(x => x.Id).HasName("pk_moderation_decisions");
             decision.HasIndex(x => new { x.LotId, x.Submission }).IsUnique().HasDatabaseName(UniqueSubmissionIndex);
+            decision.HasIndex(x => x.LotNumber).IsUnique().HasDatabaseName("ux_moderation_decisions_lot_number");
             decision.HasIndex(x => x.NextAttemptAt)
                 .HasFilter("applied_at IS NULL AND failed_at IS NULL")
                 .HasDatabaseName("ix_moderation_decisions_pending");
             decision.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
             decision.Property(x => x.LotId).HasColumnName("lot_id");
             decision.Property(x => x.Submission).HasColumnName("submission");
+            decision.Property(x => x.LotNumber).HasColumnName("lot_number")
+                .HasDefaultValueSql("nextval('catalog.lot_numbers')").ValueGeneratedNever();
             decision.Property(x => x.SellerId).HasColumnName("seller_id");
             decision.Property(x => x.ModeratorId).HasColumnName("moderator_id");
             decision.Property(x => x.Outcome).HasColumnName("outcome").HasConversion<string>();

@@ -20,6 +20,7 @@ public sealed class LotLifecycleTests(CatalogDatabaseFixture stores)
         var moderator = api.NewToken(Role.Moderator);
         var returned = await api.CreateLotInAsync(LotStatus.Returned, seller);
         var id = CatalogApi.Id(returned);
+        Assert.Equal(JsonValueKind.Null, returned.GetProperty("number").ValueKind);
         Assert.Equal(CatalogApi.Reason, returned.GetProperty("returnReason").GetString());
 
         api.Host.Time.Advance(TimeSpan.FromSeconds(1));
@@ -44,8 +45,8 @@ public sealed class LotLifecycleTests(CatalogDatabaseFixture stores)
         Assert.Equal(nameof(LotApproved), message.Type);
         Assert.Null(message.PublishedAt);
         Assert.Equal(
-            (id, 27_500_00L, lot.GetProperty("startsAt").GetDateTimeOffset(), lot.GetProperty("endsAt").GetDateTimeOffset()),
-            (payload.LotId, payload.StartPriceCents, payload.StartsAt, payload.EndsAt));
+            (id, lot.GetProperty("number").GetInt32(), 27_500_00L, lot.GetProperty("startsAt").GetDateTimeOffset(), lot.GetProperty("endsAt").GetDateTimeOffset()),
+            (payload.LotId, payload.LotNumber, payload.StartPriceCents, payload.StartsAt, payload.EndsAt));
     }
 
     [Theory]
