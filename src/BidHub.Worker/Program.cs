@@ -8,7 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddPostgres();
 builder.AddMongo();
 builder.AddRabbitMq();
-builder.AddCatalogDecisionDelivery();
+builder.AddCatalogBackgroundWork();
 
 var app = builder.Build();
 

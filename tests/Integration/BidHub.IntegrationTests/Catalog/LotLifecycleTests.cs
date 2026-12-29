@@ -136,7 +136,7 @@ public sealed class LotLifecycleTests(CatalogDatabaseFixture stores)
 
         for (var round = 0; round < 20; round++)
         {
-            var lot = await api.CreateLotAsync(seller);
+            var lot = await api.CreateReadyLotAsync(seller);
             var delete = api.DeleteAsync(seller, lot);
             var submit = api.SubmitAsync(seller, lot);
             await Task.WhenAll(delete, submit);

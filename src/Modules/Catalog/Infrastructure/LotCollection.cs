@@ -16,6 +16,8 @@ internal sealed class LotCollection
     {
         BsonClassMap.TryRegisterClassMap<Lot>(Configure);
         BsonClassMap.TryRegisterClassMap<PublicLot>(Configure);
+        BsonClassMap.TryRegisterClassMap<LotPhoto>(Configure);
+        BsonClassMap.TryRegisterClassMap<LotPhotoSize>(Configure);
     }
 
     public LotCollection(IMongoClient client, IOptions<CatalogModuleOptions> options) =>
@@ -53,7 +55,7 @@ internal sealed class LotCollection
     private static CreateIndexModel<Lot> Index(string name, IndexKeysDefinition<Lot> keys) =>
         new(keys, new CreateIndexOptions { Name = name });
 
-    private static void Configure<T>(BsonClassMap<T> map)
+    internal static void Configure<T>(BsonClassMap<T> map)
     {
         map.AutoMap();
 
@@ -79,6 +81,7 @@ internal sealed class LotCollection
         {
             _ when type == typeof(Guid) => new GuidSerializer(GuidRepresentation.Standard),
             _ when type == typeof(LotStatus) => new EnumSerializer<LotStatus>(BsonType.String),
+            _ when type == typeof(PhotoFileState) => new EnumSerializer<PhotoFileState>(BsonType.String),
             _ when type == typeof(DateTimeOffset) => time,
             _ when type == typeof(DateTimeOffset?) => new NullableSerializer<DateTimeOffset>(time),
             _ => null,

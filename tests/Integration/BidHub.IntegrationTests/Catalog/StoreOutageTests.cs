@@ -94,4 +94,42 @@ public sealed class StoreOutageTests(IsolatedStoresFixture stores) : IClassFixtu
         Assert.Equal(HttpStatusCode.OK, repeated.StatusCode);
         Assert.Equal("Scheduled", CatalogApi.Status(await api.ReadOwnAsync(seller, lot)));
     }
+
+    [Fact]
+    public async Task Mongo_outage_during_an_upload_leaves_no_broken_photo()
+    {
+        var hook = new PhotoStorageHook();
+        await using var api = await CatalogApi.StartAsync(
+            stores,
+            settings: new()
+            {
+                ["Catalog:Photos:CheckDelay"] = "00:00:02",
+                ["Catalog:Photos:CommitTimeout"] = "00:00:00.5",
+            },
+            configureServices: hook.Install);
+        var seller = api.NewToken(Role.Seller);
+        var lot = await api.CreateLotAsync(seller);
+        hook.BeforeWrite = async _ =>
+        {
+            hook.BeforeWrite = _ => Task.CompletedTask;
+            await stores.Mongo.StopAsync();
+        };
+
+        using var failed = await api.UploadAsync(seller, lot, TestPhotos.Small);
+        await stores.Mongo.StartAsync(TestContext.Current.CancellationToken);
+
+        await failed.AssertProblemAsync(HttpStatusCode.InternalServerError, "internal_error");
+        Assert.Single(api.ReadStoredPhotoIds());
+        Assert.Empty(CatalogApi.PhotoIds(await api.ReadOwnAsync(seller, lot)));
+
+        await using var worker = api.StartWorker();
+
+        for (var attempt = 0; attempt < 200 && api.ReadStoredPhotoIds().Length > 0; attempt++)
+        {
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Empty(api.ReadStoredPhotoIds());
+        Assert.Empty(CatalogApi.PhotoIds(await api.ReadOwnAsync(seller, lot)));
+    }
 }

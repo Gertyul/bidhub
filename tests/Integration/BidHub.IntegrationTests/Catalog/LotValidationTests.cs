@@ -69,7 +69,7 @@ public sealed class LotValidationTests(CatalogDatabaseFixture stores)
         Assert.Equal(
             [
                 "attributes.movement", "attributes.type", "attributes.working",
-                "description", "endsAt", "startPriceCents", "startsAt",
+                "description", "endsAt", "photos", "startPriceCents", "startsAt",
             ],
             await ReadErrorsAsync(response));
         Assert.Equal("Draft", CatalogApi.Status(await api.ReadOwnAsync(seller, lot)));
@@ -88,7 +88,7 @@ public sealed class LotValidationTests(CatalogDatabaseFixture stores)
         var startsAt = api.Host.Time.GetUtcNow().AddHours(hours);
         body["startsAt"] = startsAt;
         body["endsAt"] = startsAt.AddDays(1);
-        var lot = await api.CreateLotAsync(seller, body);
+        var lot = await api.CreateReadyLotAsync(seller, body);
 
         using var response = await api.SubmitAsync(seller, lot);
 

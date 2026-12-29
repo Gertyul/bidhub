@@ -44,7 +44,7 @@ internal static class ApiProtection
                 headers.XFrameOptions = "DENY";
                 headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
                 headers["Referrer-Policy"] = "no-referrer";
-                headers["Cross-Origin-Resource-Policy"] = "same-origin";
+                headers.TryAdd("Cross-Origin-Resource-Policy", "same-origin");
 
                 return Task.CompletedTask;
             });

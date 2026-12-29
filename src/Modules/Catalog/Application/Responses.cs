@@ -12,15 +12,17 @@ internal sealed record PublicLotSummary(
     string Title,
     string Category,
     IReadOnlyDictionary<string, object> Attributes,
+    PhotoResponse? Photo,
     long StartPriceCents,
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt)
 {
-    public static PublicLotSummary From(PublicLot lot) => new(
+    public static PublicLotSummary From(PublicLot lot, string photoBaseUrl) => new(
         lot.Id,
         lot.Title,
         lot.Category,
         LotAttributes.ToResponse(lot.Attributes),
+        PhotoResponse.Public(lot.Id, lot.Photos.Take(1), photoBaseUrl).FirstOrDefault(),
         lot.StartPriceCents,
         lot.StartsAt,
         lot.EndsAt);
@@ -32,16 +34,18 @@ internal sealed record PublicLotDetails(
     string? Description,
     string Category,
     IReadOnlyDictionary<string, object> Attributes,
+    PhotoResponse[] Photos,
     long StartPriceCents,
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt)
 {
-    public static PublicLotDetails From(PublicLot lot) => new(
+    public static PublicLotDetails From(PublicLot lot, string photoBaseUrl) => new(
         lot.Id,
         lot.Title,
         lot.Description,
         lot.Category,
         LotAttributes.ToResponse(lot.Attributes),
+        PhotoResponse.Public(lot.Id, lot.Photos, photoBaseUrl),
         lot.StartPriceCents,
         lot.StartsAt,
         lot.EndsAt);
@@ -55,6 +59,7 @@ internal sealed record OwnLot(
     string? Description,
     string Category,
     IReadOnlyDictionary<string, object> Attributes,
+    PhotoResponse[] Photos,
     long? StartPriceCents,
     DateTimeOffset? StartsAt,
     DateTimeOffset? EndsAt,
@@ -71,6 +76,7 @@ internal sealed record OwnLot(
         lot.Description,
         lot.Category,
         LotAttributes.ToResponse(lot.Attributes),
+        PhotoResponse.Own(lot),
         lot.StartPriceCents,
         lot.StartsAt,
         lot.EndsAt,
@@ -88,6 +94,7 @@ internal sealed record LotUnderReview(
     string? Description,
     string Category,
     IReadOnlyDictionary<string, object> Attributes,
+    PhotoResponse[] Photos,
     long? StartPriceCents,
     DateTimeOffset? StartsAt,
     DateTimeOffset? EndsAt,
@@ -101,6 +108,7 @@ internal sealed record LotUnderReview(
         lot.Description,
         lot.Category,
         LotAttributes.ToResponse(lot.Attributes),
+        PhotoResponse.InReview(lot),
         lot.StartPriceCents,
         lot.StartsAt,
         lot.EndsAt,

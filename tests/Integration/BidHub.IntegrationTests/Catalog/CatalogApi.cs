@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using BidHub.Catalog;
 using BidHub.Catalog.Domain;
@@ -25,7 +26,13 @@ internal sealed class CatalogApi : IAsyncDisposable
 
     private readonly Dictionary<string, string> _stores;
 
-    private CatalogApi(string postgres, string mongo, IInterceptor? interceptor, Dictionary<string, string>? settings)
+    private CatalogApi(
+        string postgres,
+        string mongo,
+        IInterceptor? interceptor,
+        Dictionary<string, string>? settings,
+        Action<IServiceCollection>? configureServices,
+        bool useKestrel)
     {
         _stores = new()
         {
@@ -36,7 +43,18 @@ internal sealed class CatalogApi : IAsyncDisposable
             ["Catalog:DecisionDelivery:Timeout"] = "00:00:01",
             ["Catalog:DecisionDelivery:RetryDelay"] = "00:00:00.2",
             ["Catalog:DecisionDelivery:MaximumRetryDelay"] = "00:00:02",
+            ["Catalog:Photos:StoragePath"] = StoragePath,
+            ["Catalog:Photos:MinimumFreeBytes"] = "0",
+            ["Catalog:Photos:CleanupInterval"] = "00:00:00.1",
+            ["Catalog:Photos:UploadsPerSeller:Limit"] = "10000",
+            ["Catalog:Photos:UploadsPerSeller:Period"] = "00:01:00",
         };
+
+        foreach (var (key, value) in settings ?? [])
+        {
+            _stores[key] = value;
+        }
+
         Host = new IdentityApi(
             postgres,
             settings: new Dictionary<string, string>(_stores)
@@ -45,16 +63,30 @@ internal sealed class CatalogApi : IAsyncDisposable
                 ["RateLimiting:ApiPerClientIp:Period"] = "00:01:00",
                 ["Catalog:RateLimits:SearchPerClientIp:Limit"] = "10000",
                 ["Catalog:RateLimits:SearchPerClientIp:Period"] = "00:01:00",
-            }.Concat(settings ?? []).GroupBy(x => x.Key).ToDictionary(x => x.Key, x => x.Last().Value),
+            },
             configureServices: services =>
             {
                 if (interceptor is not null)
                 {
                     services.ConfigureDbContext<CatalogDbContext>(options => options.AddInterceptors(interceptor));
                 }
+
+                configureServices?.Invoke(services);
             });
-        Client = Host.CreateApiClient();
+
+        if (useKestrel)
+        {
+            Host.UseKestrel(0);
+            Client = Host.CreateClient();
+        }
+        else
+        {
+            Client = Host.CreateApiClient();
+        }
     }
+
+    public string StoragePath { get; } =
+        Path.Combine(Path.GetTempPath(), "bidhub-tests", Guid.NewGuid().ToString("N"));
 
     public IdentityApi Host { get; }
 
@@ -65,18 +97,27 @@ internal sealed class CatalogApi : IAsyncDisposable
     public static async Task<CatalogApi> StartAsync(
         CatalogDatabaseFixture stores,
         IInterceptor? interceptor = null,
-        Dictionary<string, string>? settings = null)
+        Dictionary<string, string>? settings = null,
+        Action<IServiceCollection>? configureServices = null,
+        bool useKestrel = false)
     {
         var api = new CatalogApi(
-            await stores.CreateDatabaseAsync(), stores.Mongo.GetConnectionString(), interceptor, settings);
+            await stores.CreateDatabaseAsync(),
+            stores.Mongo.GetConnectionString(),
+            interceptor,
+            settings,
+            configureServices,
+            useKestrel);
         await api.Host.Services.MigrateCatalogAsync(TestContext.Current.CancellationToken);
 
         return api;
     }
 
-    public WebApplicationFactory<WorkerAssembly> StartWorker(CollectingLoggerProvider? logs = null)
+    public WebApplicationFactory<WorkerAssembly> StartWorker(
+        CollectingLoggerProvider? logs = null,
+        Dictionary<string, string>? settings = null)
     {
-        var worker = new WorkerHost(_stores, logs);
+        var worker = new WorkerHost(_stores.Concat(settings ?? []), logs);
         worker.CreateClient().Dispose();
 
         return worker;
@@ -127,6 +168,49 @@ internal sealed class CatalogApi : IAsyncDisposable
         return await response.ReadJsonAsync();
     }
 
+    public async Task<JsonElement> CreateReadyLotAsync(string seller, object? body = null)
+    {
+        using var response = await UploadAsync(seller, await CreateLotAsync(seller, body), TestPhotos.Small);
+
+        return await ReadOkAsync(response);
+    }
+
+    public async Task<HttpResponseMessage> UploadAsync(string? token, JsonElement lot, byte[] photo)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/lots/{Id(lot)}/photos");
+        request.Content = new ByteArrayContent(photo);
+        request.Headers.Authorization = token is null ? null : new AuthenticationHeaderValue("Bearer", token);
+
+        return await Client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    public Task<HttpResponseMessage> RemovePhotoAsync(string seller, JsonElement lot, Guid photoId) =>
+        SendAsync(HttpMethod.Delete, $"/api/lots/{Id(lot)}/photos/{photoId}?version={Version(lot)}", seller);
+
+    public Task<HttpResponseMessage> OrderPhotosAsync(string seller, JsonElement lot, params Guid[] photoIds) =>
+        SendAsync(
+            HttpMethod.Put, $"/api/lots/{Id(lot)}/photos/order", seller, new { version = Version(lot), photoIds });
+
+    public static Guid[] PhotoIds(JsonElement lot) =>
+        [.. lot.GetProperty("photos").EnumerateArray().Select(Id)];
+
+    public Guid[] ReadStoredPhotoIds()
+    {
+        var root = Path.Combine(StoragePath, "photos");
+
+        return Directory.Exists(root)
+            ? [.. Directory.EnumerateDirectories(root).SelectMany(Directory.EnumerateDirectories)
+                .Select(folder => Guid.Parse(Path.GetFileName(folder))).Order()]
+            : [];
+    }
+
+    public string[] ReadIncomingFiles()
+    {
+        var folder = Path.Combine(StoragePath, "incoming");
+
+        return Directory.Exists(folder) ? Directory.GetFiles(folder) : [];
+    }
+
     public Task<HttpResponseMessage> SubmitAsync(string seller, JsonElement lot) =>
         SendAsync(HttpMethod.Post, $"/api/lots/{Id(lot)}/submit", seller, new { version = Version(lot) });
 
@@ -149,7 +233,7 @@ internal sealed class CatalogApi : IAsyncDisposable
 
     public async Task<JsonElement> CreateLotInAsync(LotStatus status, string seller, object? body = null)
     {
-        var lot = await CreateLotAsync(seller, body);
+        var lot = await CreateReadyLotAsync(seller, body);
 
         if (status == LotStatus.Draft)
         {
@@ -223,9 +307,14 @@ internal sealed class CatalogApi : IAsyncDisposable
     {
         Client.Dispose();
         await Host.DisposeAsync();
+
+        if (Directory.Exists(StoragePath))
+        {
+            Directory.Delete(StoragePath, recursive: true);
+        }
     }
 
-    private sealed class WorkerHost(Dictionary<string, string> settings, CollectingLoggerProvider? logs)
+    private sealed class WorkerHost(IEnumerable<KeyValuePair<string, string>> settings, CollectingLoggerProvider? logs)
         : WebApplicationFactory<WorkerAssembly>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)

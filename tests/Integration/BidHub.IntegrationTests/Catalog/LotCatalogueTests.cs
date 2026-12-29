@@ -18,7 +18,7 @@ public sealed class LotCatalogueTests(CatalogDatabaseFixture stores)
     [Fact]
     public async Task Public_answers_contain_only_public_fields()
     {
-        string[] summary = ["attributes", "category", "endsAt", "id", "startPriceCents", "startsAt", "title"];
+        string[] common = ["attributes", "category", "endsAt", "id", "startPriceCents", "startsAt", "title"];
         await using var api = await CatalogApi.StartAsync(stores);
         var seller = api.NewToken(Role.Seller);
         var returned = await api.CreateLotInAsync(LotStatus.Returned, seller);
@@ -30,9 +30,11 @@ public sealed class LotCatalogueTests(CatalogDatabaseFixture stores)
         var details = await api.ReadAsync($"/api/lots/{CatalogApi.Id(returned)}");
         var list = await api.ReadAsync("/api/lots");
 
-        Assert.Equal([.. summary.Append("description").Order(StringComparer.Ordinal)], ReadNames(details));
+        Assert.Equal([.. common.Append("description").Append("photos").Order(StringComparer.Ordinal)], ReadNames(details));
         Assert.Equal(["items", "page", "pageSize", "total"], ReadNames(list));
-        Assert.Equal(summary, ReadNames(Assert.Single(list.GetProperty("items").EnumerateArray())));
+        Assert.Equal(
+            [.. common.Append("photo").Order(StringComparer.Ordinal)],
+            ReadNames(Assert.Single(list.GetProperty("items").EnumerateArray())));
     }
 
     [Fact]

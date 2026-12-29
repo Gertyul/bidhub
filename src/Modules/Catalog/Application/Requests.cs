@@ -40,6 +40,8 @@ internal sealed record UpdateLotRequest(
 
 internal sealed record SubmitLotRequest(long Version);
 
+internal sealed record OrderPhotosRequest(long Version, Guid[] PhotoIds);
+
 internal sealed record ApproveLotRequest(int Submission);
 
 internal sealed record ReturnLotRequest(int Submission, string Reason);
