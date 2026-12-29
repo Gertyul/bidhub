@@ -34,7 +34,7 @@ If step 3 fails, the moderator still gets a success response, because the decisi
 
 **Attributes are defined in code.** Each category lists its keys, types and limits. Only these keys can become field names in a query, and values are typed, so a request cannot add MongoDB operators. Unknown filters are rejected.
 
-**Search uses a normalized copy of the title and description.** MongoDB ignores accents when it looks up words but not when it matches a phrase. The query is a list of one-word phrases, so that every word must be present, and "cloisonne" has to find "Cloisonné".
+**Search uses a normalized copy of the title and description.** MongoDB ignores accents when it looks up words but not when it matches a phrase. The query is a list of one-word phrases, so that every word must be present, and "cloisonne" has to find "Cloisonné". Accents are removed with our own letter table, because .NET normalization has no effect in the Alpine image, which ships without ICU.
 
 **The audit log belongs to the module.** Modules do not write to each other's tables, so disputes will have their own log.
 
