@@ -28,6 +28,7 @@ internal static class AuthEndpoints
         group.MapPost("/refresh", RefreshAsync).AddEndpointFilter<OriginFilter>();
         group.MapPost("/logout", LogoutAsync).AddEndpointFilter<OriginFilter>();
         group.MapGet("/me", GetCurrentUserAsync).RequireAuthorization();
+        group.MapPut("/me/roles/seller", EnableSellerAsync).RequireAuthorization();
     }
 
     private static IdentityRateLimits GetLimits(IServiceProvider services) =>
@@ -100,6 +101,15 @@ internal static class AuthEndpoints
         CancellationToken cancellationToken) =>
         principal.FindUserId() is { } userId
         && await accounts.FindProfileAsync(userId, cancellationToken) is { } profile
+            ? TypedResults.Ok(profile)
+            : TypedResults.Unauthorized();
+
+    private static async Task<IResult> EnableSellerAsync(
+        ClaimsPrincipal principal,
+        AccountService accounts,
+        CancellationToken cancellationToken) =>
+        principal.FindUserId() is { } userId
+        && await accounts.EnableSellerAsync(userId, cancellationToken) is { } profile
             ? TypedResults.Ok(profile)
             : TypedResults.Unauthorized();
 

@@ -45,6 +45,19 @@ internal sealed class AccountService(IdentityDbContext db, PasswordHashingGate p
             .Select(user => new UserProfile(user.Id, user.Email, user.DisplayName, user.Roles))
             .SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<UserProfile?> EnableSellerAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE identity.users
+            SET roles = array_append(roles, {Role.Seller})
+            WHERE id = {userId} AND NOT ({Role.Seller} = ANY(roles))
+            """,
+            cancellationToken);
+
+        return await FindProfileAsync(userId, cancellationToken);
+    }
+
     private static bool IsDuplicateEmail(DbUpdateException exception) =>
         exception.InnerException is PostgresException
         {

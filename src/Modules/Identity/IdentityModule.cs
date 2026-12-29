@@ -46,6 +46,7 @@ public static class IdentityModule
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.ConfigureOptions<ConfigureJwtBearer>();
         services.AddAuthorizationBuilder()
+            .AddPolicy(AccessPolicies.Seller, policy => policy.RequireRole(Role.Seller))
             .AddPolicy(AccessPolicies.Moderator, policy => policy.RequireRole(Role.Moderator))
             .AddPolicy(AccessPolicies.Manager, policy => policy.RequireRole(Role.Manager));
 
