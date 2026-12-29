@@ -32,6 +32,8 @@ If step 3 fails, the moderator still gets a success response, because the decisi
 
 **`version` protects against an outdated window.** Editing, submitting and deleting require the version that the seller saw.
 
+**`Lot.PublicStatuses` is the only list of public statuses.** The catalogue, the public lot and public photos all use it.
+
 **Attributes are defined in code.** Each category lists its keys, types and limits. Only these keys can become field names in a query, and values are typed, so a request cannot add MongoDB operators. Unknown filters are rejected.
 
 **Search uses a normalized copy of the title and description.** MongoDB ignores accents when it looks up words but not when it matches a phrase. The query is a list of one-word phrases, so that every word must be present, and "cloisonne" has to find "Cloisonné". Accents are removed with our own letter table, because .NET normalization has no effect in the Alpine image, which ships without ICU. `InvariantGlobalization` is set in `Directory.Build.props` for every process and test, so tests on any machine behave like the image.
@@ -47,3 +49,5 @@ If step 3 fails, the moderator still gets a success response, because the decisi
 - A seller role works after the next token refresh, as described in [0002](0002-authentication.md).
 - Changing the definition of an existing index requires dropping it first.
 - Search matches whole words. There is no search by part of a word or with typos.
+- Adding a second public status, such as `Active`, breaks text search until the `status_text` index changes. MongoDB accepts a compound text index only when its prefix is compared with one value.
+- Photos are described in [0007](0007-lot-photos.md). They follow the same rules: they change only in `Draft` and `Returned`, and at least one is required for submission.

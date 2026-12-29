@@ -10,7 +10,8 @@ Date: 2026-12-23. Status: accepted.
 
 | Rule | Counted by | Default |
 | --- | --- | --- |
-| Any `/api` request | IP | 300 per minute |
+| Any `/api` request except photo views | IP | 300 per minute |
+| Photo view | IP | 3,000 per minute |
 | Registration | IP | 10 per hour |
 | Login | IP | 20 per 5 minutes |
 | Login, unknown device | IP and account | 5 per 15 minutes |
@@ -39,7 +40,7 @@ Date: 2026-12-23. Status: accepted.
 
 **Validation is attached to the whole `/api` group.** A module only registers a FluentValidation validator. If an endpoint accepts a JSON body without one, Api does not start. Unknown JSON fields are rejected everywhere.
 
-**Request bodies are limited to 64 KB.** An endpoint that needs more, such as photo upload, raises the limit for itself.
+**Request bodies are limited to 64 KB.** Only photo upload raises the limit, to 20 MB and for itself, see [0007](0007-lot-photos.md).
 
 ## Consequences
 
