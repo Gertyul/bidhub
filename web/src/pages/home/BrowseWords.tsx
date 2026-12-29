@@ -20,8 +20,17 @@ const WordList = ({ words, copy = false }: { words: BrowseWord[]; copy?: boolean
   </ul>
 );
 
+const watchVisibility = (onChange: (visible: boolean) => void) => (element: HTMLElement | null) => {
+  if (!element) return;
+  const observer = new IntersectionObserver((entries) => onChange(entries.at(-1)?.isIntersecting ?? false));
+  observer.observe(element);
+  return () => observer.disconnect();
+};
+
 export function BrowseWords({ counts, lots }: BrowseWordsProps) {
   const [paused, setPaused] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [watch] = useState(() => watchVisibility(setVisible));
   const track = useRef<HTMLDivElement>(null);
   const words = listBrowseWords(counts, lots);
   if (words.length === 0) return null;
@@ -38,8 +47,10 @@ export function BrowseWords({ counts, lots }: BrowseWordsProps) {
 
   return (
     <nav
+      ref={watch}
       aria-label="Browse by category or material"
       className="browse-words"
+      data-visible={visible || undefined}
       data-paused={paused || undefined}
       style={{ '--duration': `${words.length * secondsPerWord}s` } as CSSProperties}
     >

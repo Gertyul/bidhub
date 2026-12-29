@@ -49,11 +49,15 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .browse-words__window {
+      content-visibility: auto;
+      contain-intrinsic-height: auto calc(60px + 1.2 * clamp(30px, 4.4vw, 68px));
+    }
+
     .browse-words__track {
       display: flex;
       width: max-content;
       min-width: 200%;
-      animation: browse-words var(--duration) linear infinite;
     }
 
     .browse-words__list,
@@ -74,8 +78,12 @@
       background: var(--color-soft);
     }
 
+    .browse-words[data-visible] .browse-words__track {
+      animation: browse-words var(--duration) linear infinite;
+    }
+
     .browse-words[data-paused] .browse-words__track,
-    .browse-words__track:focus-within {
+    .browse-words .browse-words__track:focus-within {
       animation-play-state: paused;
     }
 
@@ -96,7 +104,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) and (hover: hover) {
-    .browse-words__window:hover .browse-words__track {
+    .browse-words .browse-words__window:hover .browse-words__track {
       animation-play-state: paused;
     }
   }

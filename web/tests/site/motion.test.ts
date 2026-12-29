@@ -50,6 +50,13 @@ const isMoving = ({ opacity, shift, shown }: Sample) =>
 test.describe('with motion', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
+  test.beforeAll('draw everything once so that a cold browser does not freeze', async ({ browser }) => {
+    const page = await browser.newPage({ reducedMotion: 'no-preference' });
+    await openHome(page);
+    await scrollToTheEnd(page, 30);
+    await page.close();
+  });
+
   for (const [speed, pauseMs] of Object.entries({ calm: 90, quick: 15 })) {
     test(`cards fade in and rise under a ${speed} wheel`, async ({ page }) => {
       await openHome(page);
@@ -131,6 +138,8 @@ test.describe('with motion', () => {
     const track = row.locator('.browse-words__track');
     const readShift = () =>
       track.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).m41);
+    await page.waitForTimeout(300);
+    expect(await readShift()).toBe(0);
     await row.scrollIntoViewIfNeeded();
     await page.mouse.move(0, 0);
     const start = await readShift();
