@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor } from 'storybook/test';
 import { live, lots } from '@storybook-assets/lots';
 import { LotCard, LotCardSkeleton } from './LotCard';
 
@@ -124,18 +124,24 @@ export const PhotoKeepsProportions: Story = {
   },
 };
 
-export const PhotosNameTheirLot: Story = {
-  render: photoCards,
+export const PhotoNumberMatchesOthers: Story = {
+  render: () => (
+    <>
+      <LotCard {...actions} lot={lots.helmet} size="tall" />
+      <LotCard {...actions} lot={lots.armchair} size="tall" />
+    </>
+  ),
   play: async ({ canvasElement }) => {
-    const places = Array.from(canvasElement.querySelectorAll('article')).map((card) => {
-      const label = within(card)
-        .getByText(/^Lot \d+$/)
-        .getBoundingClientRect();
+    const [other, photo] = Array.from(canvasElement.querySelectorAll('article')).map((card) => {
+      const number = card.querySelector('.lot-card__number');
+      if (!number) throw new Error('The card has no number.');
+      const { fontFamily, fontSize, zIndex } = getComputedStyle(number);
       const box = card.getBoundingClientRect();
-      return `${Math.round(label.left - box.left)}, ${Math.round(label.top - box.top)}`;
+      const { left, top } = number.getBoundingClientRect();
+      return { zIndex, look: { fontFamily, fontSize, left: left - box.left, top: top - box.top } };
     });
-    await expect(places).toHaveLength(7);
-    await expect(new Set(places).size).toBe(1);
+    await expect(photo?.look).toEqual(other?.look);
+    await expect(photo?.zIndex).toBe('1');
   },
 };
 

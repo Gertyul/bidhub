@@ -84,11 +84,9 @@ export function LotCard({
       style={{ '--hue': lot.hue } as CSSProperties}
       onPointerMove={followPointer}
     >
-      {image?.kind !== 'photo' && (
-        <span aria-hidden="true" className="lot-card__number type-display">
-          {lot.number}
-        </span>
-      )}
+      <span aria-hidden="true" className="lot-card__number type-display">
+        {lot.number}
+      </span>
       {image?.kind === 'photo' && (
         <img src={photoSrc} alt="" aria-hidden="true" decoding="async" className="lot-card__backdrop" />
       )}
@@ -104,11 +102,6 @@ export function LotCard({
             />
           </PhotoFlight>
         </div>
-      )}
-      {image?.kind === 'photo' && (
-        <Badge className="lot-card__lot type-figures">
-          <span>Lot {lot.number}</span>
-        </Badge>
       )}
       {!image && (
         <p className="lot-card__missing">
