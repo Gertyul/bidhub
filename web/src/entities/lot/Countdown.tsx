@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { cx } from '@/shared/lib/cx';
 import { describeDuration, formatClock } from '@/shared/lib/time';
+import { ClockDigits } from './ClockDigits';
 import './Countdown.css';
 import { useSecondsLeft } from './useSecondsLeft';
 
@@ -66,15 +67,7 @@ export function Countdown({ endsAt, serverOffsetMs = 0, size = 'inline', classNa
       <div role="timer">
         <span className="sr-only">{spoken}</span>
         <span aria-hidden="true" className="countdown__digits type-display">
-          {Array.from(clock).map((character, index) => (
-            <span
-              key={`${clock.length}-${index}-${character}`}
-              data-digit={character === ':' ? undefined : true}
-              className="countdown__character"
-            >
-              {character}
-            </span>
-          ))}
+          <ClockDigits clock={clock} />
         </span>
       </div>
       {size === 'room' && (

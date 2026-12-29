@@ -9,13 +9,21 @@ uniform vec4 O, NR;
 uniform vec3 kc, rc, wc;
 uniform float key, rim, wall, spot, beam, num, amb, sat, kx, rx;
 uniform vec2 ptr;
-uniform float panel;
+uniform float panel, bare;
 out vec4 o;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 vec4 obj(vec2 p,float l){vec2 u=vec2((p.x-O.x)/O.z+.5,(p.y-O.y)/O.w+1.);if(u.x<-.3||u.x>1.3||u.y<-.3||u.y>1.3)return vec4(0);vec4 c=textureLod(C,u,l);vec2 e=step(0.,u)*step(u,vec2(1));
-  if(panel>.5&&l>2.5){vec2 w=exp2(l)*.6/vec2(textureSize(C,0));vec2 k=smoothstep(-w,w,u)*smoothstep(-w,w,1.-u);return c*k.x*k.y;}
-  return l>2.5?c:c*e.x*e.y;}
+  if(l<=2.5)return c*e.x*e.y;
+  vec2 w=exp2(l)*.6/vec2(textureSize(C,0)),t=panel>.5?w:vec2(0);
+  vec2 k=smoothstep(-w,t,u)*smoothstep(-w,t,1.-u);
+  return c*k.x*k.y;}
+vec3 relief(vec2 u){
+  vec2 z=vec2(textureSize(C,0));
+  float l=log2(max(z.x,z.y)*.028);
+  vec2 e=exp2(l)/z;
+  vec2 g=vec2(textureLod(C,u-vec2(e.x,0),l).a-textureLod(C,u+vec2(e.x,0),l).a,textureLod(C,u-vec2(0,e.y),l).a-textureLod(C,u+vec2(0,e.y),l).a);
+  return normalize(vec3(g*1.5,1.));}
 void main(){
   vec2 p=vec2(gl_FragCoord.x/D,R.y-gl_FragCoord.y/D);
   float s=R.y;
@@ -56,7 +64,7 @@ void main(){
   vec4 c=obj(p,0.);
   if(c.a>.003){
     vec2 u=vec2((p.x-O.x)/O.z+.5,(p.y-O.y)/O.w+1.);
-    vec3 n=normalize(texture(N,u).xyz*2.-1.);
+    vec3 n=bare>.5&&panel<.5?relief(u):normalize(texture(N,u).xyz*2.-1.);
     vec3 Ld=normalize(vec3((L-p)/s*vec2(1.,.75),.62));
     float df=max(dot(n,Ld),0.);
     vec3 a=pow(c.rgb/max(c.a,.001),vec3(2.2));
@@ -72,6 +80,8 @@ void main(){
     float ed=pow(clamp(1.-n.z,0.,1.),1.7)*max(dot(n.xy,rd)*1.35,0.);
     lit+=rc*rim*ed*(.055+a*2.1+g*.6);
     lit+=wc*wall*pow(clamp(1.-n.z,0.,1.),2.)*(.04+a*1.5);
+    float dim=bare*(1.-clamp(key,0.,1.));
+    lit+=dim*rim*(rc*.55+.12)*(.012+a*.62)*hit;
     col=mix(col,lit,c.a);
   }
   vec2 ax=normalize(mid-L),d=p-L;

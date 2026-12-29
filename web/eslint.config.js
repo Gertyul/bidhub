@@ -8,7 +8,13 @@ import { noComments } from './eslint-rules/no-comments.js';
 const bidhub = { rules: { 'no-comments': noComments } };
 
 export default defineConfig([
-  globalIgnores(['storybook-static', 'playwright-report', 'test-results']),
+  globalIgnores([
+    'storybook-static',
+    'playwright-report',
+    'test-results',
+    'dist',
+    'src/shared/api/schema.d.ts',
+  ]),
   {
     plugins: { bidhub },
     linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'off' },

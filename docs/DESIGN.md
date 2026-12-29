@@ -45,7 +45,7 @@ There is one theme, dark. The components live in `web/src/shared/ui` and `web/sr
 | Buttons | 60, 56 and 44 px high |
 | Touch targets | At least 44 px |
 | Radius | 2 px for controls, 3 px for cards, 4 px for panels, 8 px for counts |
-| Lot grid | 12 columns with a 12 px gap; 2 columns with an 8 px gap up to 900 px |
+| Lot grid | 4 columns with a 12 px gap; 2 columns with an 8 px gap up to 900 px |
 | Breakpoints | 601, 901, 1101 and 1301 px. Up to 900 px is the phone layout |
 | Price in the room | `min(21.5vh, 14.2vw)`, on phones `min(12vh, 23vw)` |
 | Timer in the room | `clamp(58px, 6.2vw, 96px)`, on phones 37 px |
@@ -66,16 +66,17 @@ There is one theme, dark. The components live in `web/src/shared/ui` and `web/sr
 
 - Lights blend into each other. A new bid adds a short flash, stronger for your own bid.
 - The stage draws nothing while it is off screen or the tab is hidden. The pixel ratio is at most 1.5, and it drops when frames are slow. Leaving the page frees the WebGL context.
-- Without WebGL2 the image is shown on a gradient whose color follows the light.
+- On the first screen the lot number stands to the left of the object, which covers at most a third of the last digit. 1, 12 and 120 are all readable.
+- Without WebGL2 the image is shown on a gradient whose color follows the light. The site does the same when WebGL runs on the processor instead of a graphics card.
 
 ## Lot images
 
 | Kind | On the stage | On the card |
 | --- | --- | --- |
-| `cutout`, a transparent image with a normal map | The object itself, lit from its surface | The object over the lot hue and number |
-| `photo`, any photo with its background | The whole photo as a lit panel with a shadow and a reflection | Fills the card, cropped to the center, without the number |
+| `cutout`, a transparent image, with or without a normal map | The object itself, lit from its surface. Without a map the relief comes from the outline, and a fill light keeps the object readable | The object over the lot hue and number |
+| `photo`, any photo with its background | The whole photo as a lit panel with a shadow and a reflection | Shown whole over its own blurred copy, without the number |
 
-- Photos are never stretched. Vertical, horizontal and square photos all work.
+- Photos are never stretched or cropped. `arrangeLots` gives tall photos tall tiles and wide photos wide tiles, and keeps the order of the lots.
 - Text over a photo sits on a dark gradient strong enough for a white photo. Contrast is at least 4.5, and a test measures it on real pixels.
 - If the photo is missing or does not load, the card and the stage say "No photo".
 
@@ -90,6 +91,23 @@ The main curve is `ease-stage`, `cubic-bezier(0.2, 0.7, 0.1, 1)`.
 | Sending a bid | A line runs along the bottom of the button until the server answers |
 | Dialog | Rises 30 px in 0.5 s |
 | Toast | Slides in for 0.5 s and stays for 5 s, longer while it is hovered or focused |
+| Lots on scroll | Rise 34 px in 1 s, neighbours 70 ms apart, the object 130 ms after its card |
+| Headings and text on scroll | The same, but 16 px and 0.7 s |
+| First screen | The text settles by 18 px without fading. The photo is there from the start, and the lamps warm up around it |
+| Another lot on the first screen | The light goes out and the text leaves for 0.36 s, then the spotlight strikes the new object |
+| From a card to the lot page | The photo flies to its place on the stage for 0.7 s, then the light comes on. |
+| Another filter or page | The old lots fade to 25% in 0.14 s, the first 12 new ones rise for 0.52 s, 35 ms apart |
+| Card under the pointer | A warm glow follows the pointer, the object lifts and brightens |
+| Header | Leaves when the page scrolls down and returns as soon as it scrolls up or gets focus |
+
+Use `revealLot` and `revealCalmly` from `web/src/shared/lib/reveal.ts` as a `ref`, and mark the object with `data-reveal-object`.
+
+- An element is hidden only after the observer has reported that it is below the screen. If the observer never runs, everything stays visible.
+- What is on the screen when the page opens is never hidden.
+- Each element appears once. Scrolling back does not repeat it.
+- An element starts when it is 8% of the screen above the lower edge. At the very edge the motion would be over before anyone sees it.
+- The motion plays at any scrolling speed. When the page flies or jumps, elements start from 40% opacity instead of 0, so there are no empty places.
+- Only `opacity` and `transform` change, so the layout does not move.
 
 Motion explains a change. With `prefers-reduced-motion` all animations are off, and the stage draws a single frame per change.
 
@@ -106,4 +124,5 @@ Motion explains a change. With `prefers-reduced-motion` all animations are off, 
 
 - The interface is in English, short and plain. Buttons say what happens: "Bid $48,750", not "Submit".
 - A hint says how to fix the problem: "Minimum bid is $48,750".
+- Time until the start has units: "5h 08m 10s", and "2d 5h 08m" when it is more than a day.
 - Money reaches components in cents and is shown in dollars. Cents appear only when there are any.

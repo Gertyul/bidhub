@@ -3,3 +3,6 @@ storybook-static
 playwright-report
 test-results
 pnpm-lock.yaml
+dist
+openapi.json
+src/shared/api/schema.d.ts
